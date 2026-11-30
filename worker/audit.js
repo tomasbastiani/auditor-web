@@ -4,6 +4,7 @@
 //      [--user-agent="AuditorWebBot/1.0 (+http://localhost)"] [--allow-private] [--skip-lighthouse]
 // Salida: DIR/result.json, DIR/page.html, DIR/desktop.png, DIR/mobile.png, DIR/lighthouse.json
 // Código de salida: 0 ok · 2 navegación/DNS · 3 timeout · 4 bloqueado por seguridad · 1 otro error
+import './lib/env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -161,7 +162,7 @@ function classifyError(err) {
   if (/ERR_BLOCKED_BY_CLIENT/.test(msg)) return ['blocked', 'La dirección fue bloqueada por seguridad (red privada o no permitida)', 4];
   if (/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_ADDRESS_UNREACHABLE/.test(msg)) return ['unreachable', 'El sitio rechazó la conexión o está caído', 2];
   if (/ERR_CERT|SSL/.test(msg)) return ['tls', 'El certificado de seguridad del sitio no es válido', 2];
-  return ['error', msg.slice(0, 300), 1];
+  return ['error', 'El navegador de auditoría falló al abrir el sitio. Probá reintentar en unos minutos.', 1];
 }
 
 (async () => {
@@ -206,6 +207,7 @@ function classifyError(err) {
   } catch (e) {
     if (browser) await browser.close().catch(() => {});
     const [code, message, exit] = classifyError(e);
+    process.stderr.write(String(e && e.stack ? e.stack : e).slice(0, 2000) + '\n');
     clearTimeout(globalTimer);
     fail(outDir, code, message, exit, fs);
   }

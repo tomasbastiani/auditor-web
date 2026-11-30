@@ -50,8 +50,8 @@ class AuthTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/auth/me')
             ->assertOk()
-            ->assertJsonPath('data.email', 'owner@x.test')
-            ->assertJsonPath('data.agency.id', $user->agency_id);
+            ->assertJsonPath('email', 'owner@x.test')
+            ->assertJsonPath('agency.id', $user->agency_id);
     }
 
     public function test_login_with_wrong_password_fails(): void

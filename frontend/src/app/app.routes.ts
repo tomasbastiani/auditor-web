@@ -9,7 +9,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
-      { path: '', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent), title: 'Auditor Web' },
+      { path: '', loadComponent: () => import('./features/audits/new-audit.component').then((m) => m.NewAuditComponent), title: 'Nueva auditoría · Auditor Web' },
+      { path: 'auditorias/:id', loadComponent: () => import('./features/audits/audit-page.component').then((m) => m.AuditPageComponent), title: 'Auditoría · Auditor Web' },
+      { path: 'sitios', loadComponent: () => import('./features/sites/sites-list.component').then((m) => m.SitesListComponent), title: 'Sitios · Auditor Web' },
+      { path: 'sitios/:id', loadComponent: () => import('./features/sites/site-detail.component').then((m) => m.SiteDetailComponent), title: 'Sitio · Auditor Web' },
+      { path: 'prospectos', loadComponent: () => import('./features/prospects/prospects-list.component').then((m) => m.ProspectsListComponent), title: 'Prospectos · Auditor Web' },
     ],
   },
   { path: '**', redirectTo: '' },

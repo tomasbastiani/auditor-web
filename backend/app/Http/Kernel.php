@@ -66,4 +66,24 @@ class Kernel extends HttpKernel
         'agency' => \App\Http\Middleware\SetCurrentAgency::class,
         'role' => \App\Http\Middleware\EnsureRole::class,
     ];
+
+    /**
+     * SetCurrentAgency tiene que correr después de autenticar y ANTES del route model binding,
+     * para que el global scope filtre los modelos inyectados (recurso ajeno → 404).
+     *
+     * @var string[]
+     */
+    protected $middlewarePriority = [
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+        \App\Http\Middleware\SetCurrentAgency::class,
+        \App\Http\Middleware\EnsureRole::class,
+        \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+        \Illuminate\Contracts\Session\Middleware\AuthenticatesSessions::class,
+        \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        \Illuminate\Auth\Middleware\Authorize::class,
+    ];
 }

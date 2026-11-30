@@ -15,6 +15,7 @@ backend/database/*.sqlite
 
 # Navegadores de Playwright / salidas del worker
 worker/.cache/
+worker/.browsers/
 worker/ms-playwright/
 worker/test-results/
 worker/playwright-report/

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Genera un PDF A4 a partir de un HTML local.
 // Uso: node pdf.js --in=report.html --out=report.pdf [--brand="Agencia"] [--color=#1E40AF]
+import './lib/env.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

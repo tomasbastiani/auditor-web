@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "worker_version": "1.0.0",
+  "requested_url": "https://ejemplo.test/",
+  "final_url": "https://ejemplo.test/",
+  "status": 200,
+  "headers": {"content-type": "text/html; charset=utf-8", "server": "nginx"},
+  "redirect_chain": [],
+  "cookies": [],
+  "visible_text": "Hola\nContenido.",
+  "title": "Sitio de ejemplo para tests",
+  "html_path": "page.html",
+  "resources": [],
+  "screenshots": [
+    {"device": "desktop", "path": "desktop.png", "width": 1366, "height": 900},
+    {"device": "mobile", "path": "mobile.png", "width": 390, "height": 844}
+  ],
+  "lighthouse": {"ok": false, "skipped": true},
+  "duration_ms": 1000
+}

@@ -61,8 +61,8 @@ export class AuthService {
     if (this.user()) return true;
     if (!this.token) return false;
     try {
-      const r = await firstValueFrom(this.http.get<{ data: User }>('/api/v1/auth/me'));
-      this.user.set(r.data);
+      const r = await firstValueFrom(this.http.get<User>('/api/v1/auth/me'));
+      this.user.set(r);
       return true;
     } catch {
       this.clear();
