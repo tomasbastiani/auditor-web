@@ -1,0 +1,61 @@
+<?php
+
+return [
+    'accepted' => 'El campo :attribute debe ser aceptado.',
+    'array' => 'El campo :attribute debe ser una lista.',
+    'boolean' => 'El campo :attribute debe ser verdadero o falso.',
+    'between' => [
+        'numeric' => 'El campo :attribute debe estar entre :min y :max.',
+        'string' => 'El campo :attribute debe tener entre :min y :max caracteres.',
+    ],
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'date' => 'El campo :attribute no es una fecha válida.',
+    'after' => 'El campo :attribute debe ser una fecha posterior a :date.',
+    'email' => 'El campo :attribute debe ser un email válido.',
+    'exists' => 'El valor elegido en :attribute no es válido.',
+    'file' => 'El campo :attribute debe ser un archivo.',
+    'gte' => [
+        'numeric' => 'El campo :attribute debe ser mayor o igual que :value.',
+    ],
+    'image' => 'El campo :attribute debe ser una imagen.',
+    'in' => 'El valor elegido en :attribute no es válido.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'max' => [
+        'file' => 'El archivo :attribute no puede superar :max kilobytes.',
+        'numeric' => 'El campo :attribute no puede ser mayor que :max.',
+        'string' => 'El campo :attribute no puede tener más de :max caracteres.',
+    ],
+    'mimes' => 'El archivo :attribute debe ser de tipo: :values.',
+    'min' => [
+        'numeric' => 'El campo :attribute debe ser al menos :min.',
+        'string' => 'El campo :attribute debe tener al menos :min caracteres.',
+    ],
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'regex' => 'El formato de :attribute no es válido.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'unique' => 'El :attribute ya está en uso.',
+    'url' => 'El campo :attribute debe ser una URL válida.',
+
+    'custom' => [],
+
+    'attributes' => [
+        'name' => 'nombre',
+        'email' => 'email',
+        'password' => 'contraseña',
+        'url' => 'URL',
+        'company' => 'empresa',
+        'phone' => 'teléfono',
+        'notes' => 'notas',
+        'status' => 'estado',
+        'title' => 'título',
+        'hours_min' => 'horas mínimas',
+        'hours_max' => 'horas máximas',
+        'hourly_rate' => 'tarifa por hora',
+        'currency' => 'moneda',
+        'primary_color' => 'color principal',
+        'logo' => 'logo',
+        'weekly_capacity_hours' => 'capacidad semanal',
+        'expires_at' => 'vencimiento',
+    ],
+];
