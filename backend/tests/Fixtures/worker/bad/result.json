@@ -1,0 +1,106 @@
+{
+  "ok": true,
+  "worker_version": "1.0.0",
+  "requested_url": "https://panaderia-demo.test/",
+  "final_url": "https://panaderia-demo.test/",
+  "status": 200,
+  "headers": {
+    "connection": "keep-alive",
+    "content-type": "text/html; charset=utf-8",
+    "date": "Mon, 30 Nov 2026 22:01:28 GMT",
+    "keep-alive": "timeout=5",
+    "server": "Apache/2.4.41 (Ubuntu)",
+    "set-cookie": "sessid=abc123; Path=/",
+    "transfer-encoding": "chunked",
+    "x-powered-by": "PHP/7.4.3"
+  },
+  "redirect_chain": [],
+  "cookies": [
+    {
+      "name": "sessid",
+      "domain": "panaderia-demo.test",
+      "secure": false,
+      "httpOnly": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "visible_text": "Bienvenidos a Panadería Demo\nNuestros productos\nOfertas\n\nTexto con poco contraste que cuesta leer en el celular.\n\n   ",
+  "title": "Hola",
+  "html_path": "page.html",
+  "resources": [
+    {
+      "url": "https://panaderia-demo.test/",
+      "type": "document",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/img/hero.jpg",
+      "type": "image",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/img/hero.jpg?b=2",
+      "type": "image",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/img/hero.jpg?c=3",
+      "type": "image",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/css/styles.css",
+      "type": "stylesheet",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/js/jquery-1.12.4.min.js",
+      "type": "script",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/js/app.js",
+      "type": "script",
+      "status": 200,
+      "size": null
+    },
+    {
+      "url": "https://panaderia-demo.test/wp-content/themes/demo/main.js",
+      "type": "script",
+      "status": 200,
+      "size": null
+    }
+  ],
+  "screenshots": [
+    {
+      "device": "desktop",
+      "path": "desktop.png",
+      "width": 1366,
+      "height": 900
+    },
+    {
+      "device": "mobile",
+      "path": "mobile.png",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "lighthouse": {
+    "ok": true,
+    "path": "lighthouse.json",
+    "categories": {
+      "performance": 68,
+      "accessibility": 41,
+      "best-practices": 100,
+      "seo": 75
+    },
+    "runtime_error": null
+  },
+  "duration_ms": 13015
+}

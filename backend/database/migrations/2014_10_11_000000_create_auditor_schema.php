@@ -78,6 +78,7 @@ return new class extends Migration
             $table->unsignedInteger('duration_ms')->nullable();
             $table->json('scores')->nullable();
             $table->json('tech_stack')->nullable();
+            $table->json('metrics')->nullable();
             $table->text('executive_summary')->nullable();
             $table->string('ai_driver', 20)->nullable();
             $table->unsignedInteger('ai_tokens_in')->nullable();

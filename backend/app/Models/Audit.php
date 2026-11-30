@@ -36,13 +36,14 @@ class Audit extends Model
 
     protected $fillable = [
         'agency_id', 'site_id', 'requested_by', 'url', 'status', 'progress_step', 'error_message',
-        'started_at', 'finished_at', 'duration_ms', 'scores', 'tech_stack', 'executive_summary',
+        'started_at', 'finished_at', 'duration_ms', 'scores', 'tech_stack', 'metrics', 'executive_summary',
         'ai_driver', 'ai_tokens_in', 'ai_tokens_out', 'ai_cost', 'ai_meta', 'raw_path',
     ];
 
     protected $casts = [
         'scores' => 'array',
         'tech_stack' => 'array',
+        'metrics' => 'array',
         'ai_meta' => 'array',
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
