@@ -1,0 +1,33 @@
+# Dependencias
+node_modules/
+backend/vendor/
+
+# Entorno y secretos
+.env
+backend/.env
+*.key
+
+# Archivos generados por auditorías
+backend/storage/app/audits/
+backend/storage/app/public/logos/
+backend/storage/logs/*.log
+backend/database/*.sqlite
+
+# Navegadores de Playwright / salidas del worker
+worker/.cache/
+worker/ms-playwright/
+worker/test-results/
+worker/playwright-report/
+
+# Frontend
+frontend/dist/
+frontend/.angular/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.phpunit.result.cache
+backend/.phpunit.result.cache

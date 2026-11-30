@@ -1,0 +1,15 @@
+{
+  "name": "auditor-web-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Worker de navegador para Auditor Web (Playwright + Lighthouse)",
+  "scripts": {
+    "smoke": "node smoke-test.js"
+  },
+  "dependencies": {
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^12.8.2",
+    "playwright": "^1.65.1"
+  }
+}
