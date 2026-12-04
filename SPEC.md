@@ -7,15 +7,14 @@
 
 ## 0. Reglas que no se negocian
 
-1. **No se usa Thalamus Core, el SDK de Thalamus ni ningún servicio de Thalamus.** No hay integraciones con ellos, ni MCP `thalamus-docs`, ni `doc.thalamus.global`. Si algún documento del brainstorm (`contexto-brainstorm-thalamus.md`, `arquitectura-final-*.md`, `profundizacion-*.md`) dice lo contrario, **no aplica**: no lo uses como guía. Todo se desarrolla nativamente con el stack de este documento.
-2. **Auditoría solo pasiva.** Se cargan páginas públicas como lo haría un navegador, y se leen sus headers, `robots.txt` y `sitemap.xml`. **Nada de pentesting, fuerza bruta, fuzzing, escaneo de puertos ni envío de formularios.**
-3. **Protección contra SSRF obligatoria:** no se puede auditar `localhost`, IPs privadas o reservadas, ni esquemas que no sean `http`/`https` (detalle en 6.1).
-4. **La IA no inventa mediciones ni hace cuentas de plata.** Las mediciones salen de herramientas y código determinista. Los costos se calculan con las tarifas de la agencia. La IA solo redacta, explica, prioriza dentro de lo medido y aporta observaciones de UX y contenido, siempre marcadas como "sugerencia".
-5. **La app tiene que funcionar completa sin IA.** Sin API key configurada, se usa un driver de IA falso (`fake`) y el informe sale igual, con textos generados por reglas.
-6. **Los tests no acceden a internet.** Se usan fixtures de HTML y headers, `Http::fake()` y un worker simulado.
-7. **Trabajá en el entorno local** (XAMPP en Windows) y en la carpeta de la sección 2. No toques nada fuera de esa carpeta, salvo crear la base de datos nueva.
-8. **Construí la app completa siguiendo las etapas de la sección 11** sin pedir confirmación entre etapas. Hacé un commit de git al terminar cada una. Pará y preguntá solo si estás bloqueado (MySQL apagado, PHP o Node incompatibles, no se puede descargar Chromium).
-9. No hardcodees tarifas, pesos, umbrales, límites ni el nombre del modelo de IA: ponelos en configuración, `.env` o la base.
+1. **Auditoría solo pasiva.** Se cargan páginas públicas como lo haría un navegador, y se leen sus headers, `robots.txt` y `sitemap.xml`. **Nada de pentesting, fuerza bruta, fuzzing, escaneo de puertos ni envío de formularios.**
+2. **Protección contra SSRF obligatoria:** no se puede auditar `localhost`, IPs privadas o reservadas, ni esquemas que no sean `http`/`https` (detalle en 6.1).
+3. **La IA no inventa mediciones ni hace cuentas de plata.** Las mediciones salen de herramientas y código determinista. Los costos se calculan con las tarifas de la agencia. La IA solo redacta, explica, prioriza dentro de lo medido y aporta observaciones de UX y contenido, siempre marcadas como "sugerencia".
+4. **La app tiene que funcionar completa sin IA.** Sin API key configurada, se usa un driver de IA falso (`fake`) y el informe sale igual, con textos generados por reglas.
+5. **Los tests no acceden a internet.** Se usan fixtures de HTML y headers, `Http::fake()` y un worker simulado.
+6. **Trabajá en el entorno local** (XAMPP en Windows) y en la carpeta de la sección 2. No toques nada fuera de esa carpeta, salvo crear la base de datos nueva.
+7. **Construí la app completa siguiendo las etapas de la sección 11** sin pedir confirmación entre etapas. Hacé un commit de git al terminar cada una. Pará y preguntá solo si estás bloqueado (MySQL apagado, PHP o Node incompatibles, no se puede descargar Chromium).
+8. No hardcodees tarifas, pesos, umbrales, límites ni el nombre del modelo de IA: ponelos en configuración, `.env` o la base.
 
 ## 1. Qué es la app
 
@@ -412,4 +411,3 @@ Un test o script de humo en `worker/` que audite un HTML local servido por el pr
 - Pagos, planes y facturación (solo el límite mensual configurable).
 - White-label por dominio propio de la agencia.
 - Uso de Wappalyzer o de servicios pagos de terceros para SEO o tecnologías.
-- Cualquier cosa de Thalamus Core o su SDK.
