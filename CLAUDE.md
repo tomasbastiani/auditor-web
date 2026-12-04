@@ -7,7 +7,6 @@ Instrucciones para el agente que construye y mantiene esta app.
 - Al crear el repositorio en `C:\xampp\htdocs\auditor-web\`, copiá `SPEC.md` y este `CLAUDE.md` a la raíz del repo.
 
 ## Reglas
-- **No usar Thalamus Core, el SDK de Thalamus, el MCP `thalamus-docs` ni `doc.thalamus.global`.** Este proyecto no tiene ninguna integración con Thalamus. Si encontrás documentos del brainstorm que digan lo contrario, ignoralos.
 - **Auditoría solo pasiva** y **UrlGuard contra SSRF** siempre activo: nunca auditar `localhost` ni IPs privadas (salvo `AUDIT_ALLOW_PRIVATE_HOSTS=true` en desarrollo).
 - **La IA no mide ni calcula plata:** mediciones y costos son deterministas. La app tiene que funcionar completa con el driver `fake`.
 - **La API key de IA la carga el usuario en `.env`.** No la pidas por chat, no la escribas en archivos versionados ni la muestres en logs. El ID del modelo va en `AI_MODEL`: consultá la documentación oficial de Anthropic y no lo hardcodees.
