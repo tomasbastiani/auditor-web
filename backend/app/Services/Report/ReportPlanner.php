@@ -18,6 +18,7 @@ class ReportPlanner
         private Prioritizer $prioritizer,
         private CostEstimator $costs,
         private RoadmapBuilder $roadmap,
+        private RankAdjuster $adjuster,
     ) {
     }
 
@@ -29,6 +30,8 @@ class ReportPlanner
             $findings = Finding::withoutGlobalScopes()->where('audit_id', $audit->id)->orderBy('id')->get();
 
             $ranked = $this->prioritizer->apply($findings);
+            // Movimientos de prioridad propuestos por la IA (acotados)
+            $ranked = $this->adjuster->apply($ranked, $audit->ai_meta['reorder'] ?? []);
             $this->costs->apply($findings, $agency);
             foreach ($findings as $f) {
                 if ($f->isDirty()) {
@@ -53,7 +56,7 @@ class ReportPlanner
         Audit::withoutGlobalScopes()
             ->where('agency_id', $agency->id)
             ->where('status', Audit::STATUS_COMPLETED)
-            ->select('id', 'agency_id')
+            ->select('id', 'agency_id', 'ai_meta')
             ->chunkById(50, function ($audits) use (&$count) {
                 foreach ($audits as $audit) {
                     $this->recalculate($audit);

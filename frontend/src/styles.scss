@@ -68,3 +68,13 @@ body { margin: 0; font-family: Roboto, 'Helvetica Neue', sans-serif; background:
 
 table.mat-mdc-table { width: 100%; }
 .table-wrap { overflow-x: auto; background: var(--surface); border-radius: 8px; border: 1px solid var(--line); }
+
+/* Marcas de IA en el informe */
+.ai-notes { margin: -8px 0 24px; padding: 12px 16px; border-radius: 8px; background: #faf5ff; }
+.ai-notes p { margin: 6px 0 0; }
+.ai-move { font-size: 13px; color: #6b21a8; margin: 6px 0 0; }
+.ai-move-icon { font-size: 14px; color: #6b21a8; vertical-align: middle; cursor: help; }
+.ai-usage { margin-top: 24px; }
+.text-small { font-size: 12px; }
+h2 .badge { font-size: 11px; vertical-align: middle; margin-left: 8px; }
+.ai-card-badge { display: inline-block; margin: 0 0 10px; }

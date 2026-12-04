@@ -121,6 +121,8 @@ export interface Finding {
   evidence: Record<string, unknown> | null;
   status: FindingStatus;
   edited?: boolean;
+  /** Título y explicación redactados por la IA (y no editados después) */
+  ai_written?: boolean;
 }
 
 export interface RoadmapWeek {
@@ -147,6 +149,20 @@ export interface Comparison {
   persistent: { code: string; title: string }[];
 }
 
+export interface AiInfo {
+  driver: string | null;
+  used: boolean;
+  summary_by_ai: boolean;
+  ux_justification: string | null;
+  content_justification: string | null;
+  reorder: { finding_id: number; delta: number; reason: string }[];
+  model?: string | null;
+  tokens_in?: number;
+  tokens_out?: number;
+  cost_usd?: number;
+  fallbacks?: number;
+}
+
 export interface ReportData {
   audit: AuditSummary & {
     started_at: string | null;
@@ -167,6 +183,7 @@ export interface ReportData {
   show_costs: boolean;
   roadmap_capacity: number;
   totals: { count: number; hours_min: number; hours_max: number; cost_min: number | null; cost_max: number | null };
+  ai: AiInfo;
   disclaimer: string;
   report?: {
     pdf_status: string | null;

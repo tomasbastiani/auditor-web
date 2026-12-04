@@ -66,11 +66,27 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
           }
         </div>
       </section>
+      @if (r.ai.ux_justification || r.ai.content_justification) {
+        <div class="ai-notes">
+          <span class="badge badge-ai">Evaluado con IA</span>
+          @if (r.ai.ux_justification) { <p><strong>Experiencia de uso:</strong> {{ r.ai.ux_justification }}</p> }
+          @if (r.ai.content_justification) { <p><strong>Contenido:</strong> {{ r.ai.content_justification }}</p> }
+        </div>
+      } @else if (!r.ai.used) {
+        <p class="muted text-small">Experiencia de uso y contenido se evalúan con IA, que no está activada: no forman parte del puntaje general.</p>
+      }
 
-      <!-- 3. Resumen ejecutivo (lo redacta la IA o las reglas en la etapa 6) -->
+      <!-- 3. Resumen ejecutivo (lo redacta la IA o, sin IA, una plantilla con los datos) -->
       @if (r.audit.executive_summary) {
         <section class="section">
-          <h2>Resumen ejecutivo</h2>
+          <h2>
+            Resumen ejecutivo
+            @if (r.ai.summary_by_ai) {
+              <span class="badge badge-ai" matTooltip="Redactado por IA a partir de los puntajes y los problemas detectados. Revisalo antes de enviarlo.">Redactado con IA</span>
+            } @else {
+              <span class="badge status" matTooltip="Armado automáticamente con los puntajes y los problemas detectados, sin IA.">Automático</span>
+            }
+          </h2>
           <p class="summary">{{ r.audit.executive_summary }}</p>
         </section>
       }
@@ -87,6 +103,8 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
                 <div class="first-rank" [style.background]="r.agency.primary_color">{{ f.priority_rank }}</div>
                 <h3>{{ f.title }}</h3>
                 <p>{{ f.business_explanation }}</p>
+                @if (f.ai_written) { <span class="badge badge-ai ai-card-badge">Redactado con IA</span> }
+                @if (moveFor(f.id); as m) { <p class="ai-move"><mat-icon inline>swap_vert</mat-icon> {{ moveText(m) }}</p> }
                 <dl>
                   <div><dt>Impacto</dt><dd>{{ impactLabels[f.impact] }}</dd></div>
                   <div><dt>Dificultad</dt><dd>{{ effortLabels[f.effort] }}</dd></div>
@@ -111,8 +129,16 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
               <tbody>
                 @for (f of r.top_table; track f.id) {
                   <tr>
-                    <td>{{ f.priority_rank }}</td>
-                    <td>{{ f.title }}</td>
+                    <td class="nowrap">
+                      {{ f.priority_rank }}
+                      @if (moveFor(f.id); as m) {
+                        <mat-icon inline class="ai-move-icon" [matTooltip]="moveText(m)" [attr.aria-label]="moveText(m)">{{ m.delta < 0 ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                      }
+                    </td>
+                    <td>
+                      {{ f.title }}
+                      @if (f.ai_written) { <span class="badge badge-ai" matTooltip="Título y explicación redactados por IA">IA</span> }
+                    </td>
                     <td>{{ dimLabel(f.dimension) }}</td>
                     <td><span [class]="'badge sev-' + f.severity">{{ severityLabels[f.severity] }}</span></td>
                     <td>{{ effortLabels[f.effort] }}</td>
@@ -173,10 +199,14 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
                 </mat-expansion-panel-header>
                 <p>{{ f.business_explanation }}</p>
                 @if (f.fix_suggestion) { <p><strong>Cómo resolverlo:</strong> {{ f.fix_suggestion }}</p> }
+                @if (f.is_suggestion && f.evidence?.['zone']) {
+                  <p class="muted">Dónde se ve: {{ f.evidence?.['screenshot'] === 'mobile' ? 'captura en celular' : 'captura en computadora' }}, {{ f.evidence?.['zone'] }}.</p>
+                }
                 <p class="muted">
                   Impacto {{ impactLabels[f.impact] | lowercase }} · Dificultad {{ effortLabels[f.effort] | lowercase }} · {{ f.hours_min | hours: f.hours_max }}
                   @if (r.show_costs) { · {{ money(f) }} }
                   @if (f.edited) { · editado }
+                  @if (f.ai_written) { · redactado con IA }
                 </p>
                 @if (f.technical_detail || hasEvidence(f)) {
                   <details>
@@ -219,6 +249,13 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
           </div>
         }
       </section>
+
+      @if (r.ai.used && r.ai.tokens_in !== undefined) {
+        <p class="muted text-small ai-usage">
+          Uso de IA (interno): {{ r.ai.model ?? 'modelo sin informar' }} · {{ r.ai.tokens_in }} tokens de entrada y {{ r.ai.tokens_out }} de salida · costo estimado US$ {{ r.ai.cost_usd }}
+          @if (r.ai.fallbacks) { · {{ r.ai.fallbacks }} tarea(s) resueltas sin IA por respuestas inválidas }
+        </p>
+      }
 
       <!-- 10. Aviso legal -->
       <footer class="disclaimer">{{ r.disclaimer }}</footer>
@@ -313,6 +350,18 @@ export class AuditResultComponent {
   });
 
   keepOrder = (): number => 0;
+
+  private moves = computed(() => new Map((this.report()?.ai?.reorder ?? []).map((m) => [m.finding_id, m])));
+
+  moveFor(id: number): { delta: number; reason: string } | undefined {
+    return this.moves().get(id);
+  }
+
+  moveText(m: { delta: number; reason: string }): string {
+    const n = Math.abs(m.delta);
+    const dir = m.delta < 0 ? 'Subió' : 'Bajó';
+    return `${dir} ${n} ${n === 1 ? 'posición' : 'posiciones'} por sugerencia de IA: ${m.reason}`;
+  }
 
   dimLabel(key: string): string {
     return DIMENSION_LABELS[key] ?? (key === 'tech' ? 'Tecnologías' : key);

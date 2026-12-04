@@ -169,27 +169,50 @@ return [
     ],
 
     'ai' => [
-        // auto: anthropic si hay API key, si no fake
+        // auto: anthropic si hay ANTHROPIC_API_KEY y AI_MODEL; si no, fake (la app funciona completa igual)
         'driver' => env('AI_DRIVER', 'auto'),
         'anthropic' => [
             'api_key' => env('ANTHROPIC_API_KEY'),
+            // ID del modelo según la documentación oficial de Anthropic (se define en .env)
             'model' => env('AI_MODEL'),
             'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
-            'api_version' => env('ANTHROPIC_VERSION', '2023-06-01'),
-            'max_tokens' => (int) env('AI_MAX_TOKENS', 2000),
-            'timeout' => (int) env('AI_TIMEOUT', 90),
+            'api_version' => env('ANTHROPIC_VERSION', '2026-10-21'),
+            // Incluye el razonamiento del modelo, por eso es holgado
+            'max_tokens' => (int) env('AI_MAX_TOKENS', 16000),
+            'effort' => env('AI_EFFORT', 'medium'),
+            // Reintento del lado de la API en otro modelo si el elegido rechaza la tarea (vacío para desactivar)
+            'fallbacks' => env('AI_FALLBACKS', 'default'),
+            'fallbacks_beta' => env('AI_FALLBACKS_BETA', 'server-side-fallback-2026-07-01'),
+            'timeout' => (int) env('AI_TIMEOUT', 180),
         ],
         // USD por millón de tokens (ajustar según la tarifa vigente del modelo elegido)
         'price_per_million' => [
-            'input' => (float) env('AI_PRICE_INPUT_PER_MTOK', 3.0),
-            'output' => (float) env('AI_PRICE_OUTPUT_PER_MTOK', 15.0),
+            'input' => (float) env('AI_PRICE_INPUT_PER_MTOK', 4.0),
+            'output' => (float) env('AI_PRICE_OUTPUT_PER_MTOK', 20.0),
         ],
+        // Reintentos por tarea si la respuesta no valida (después se usa el driver fake)
+        'retries' => 1,
         'summary_max_words' => 150,
+        'top_n' => 10,
         'max_ux_findings' => 6,
         'max_content_findings' => 4,
         'max_reorder_positions' => 3,
         'screenshot_max_width' => 1280,
+        'screenshot_max_height' => 4000,
         'screenshot_jpeg_quality' => 70,
         'visible_text_max_chars' => 6000,
+        'text_max_chars' => ['title' => 140, 'explanation' => 700, 'fix' => 500, 'zone' => 80, 'reason' => 300, 'justification' => 400],
+        // Plantillas del driver fake (resumen determinista sin IA)
+        'fake' => [
+            'dimension_labels' => [
+                'performance' => 'velocidad', 'seo' => 'SEO', 'accessibility' => 'accesibilidad',
+                'security' => 'seguridad', 'ux' => 'experiencia de uso', 'content' => 'contenido',
+            ],
+            'summary_intro' => 'El sitio {domain} obtuvo un puntaje general de {overall} sobre 100.',
+            'summary_best' => 'Su punto más fuerte es {best_label} ({best}) y el más débil, {worst_label} ({worst}).',
+            'summary_top' => 'Detectamos {count} mejoras prioritarias. Recomendamos empezar por: {titles}.',
+            'summary_empty' => 'No detectamos mejoras prioritarias en esta revisión automática.',
+            'summary_top_titles' => 3,
+        ],
     ],
 ];

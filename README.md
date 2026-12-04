@@ -14,7 +14,7 @@ La especificación completa está en [`SPEC.md`](SPEC.md) y las reglas para quie
 
 - **Auditoría solo pasiva:** se cargan páginas públicas como lo haría un navegador y se leen sus headers, `robots.txt`, `sitemap.xml` y el certificado TLS. Nada de pentesting, fuerza bruta, fuzzing, escaneo de puertos ni envío de formularios.
 - **Protección contra SSRF:** `UrlGuard` (en PHP) y `netguard` (en el worker) bloquean `localhost`, IPs privadas o reservadas y esquemas que no sean `http`/`https`, también después de resolver el DNS y en cada redirección.
-- **Mediciones deterministas:** los puntajes y los hallazgos salen de Lighthouse y de analizadores propios. La IA (etapa 6) solo va a redactar y sugerir. La app funciona completa sin IA.
+- **Mediciones deterministas:** los puntajes y los hallazgos salen de Lighthouse y de analizadores propios. La IA solo redacta y sugiere, y todo lo que propone queda marcado. La app funciona completa sin IA.
 - **Configurable:** pesos, umbrales, límites y firmas de tecnologías están en `config/auditor.php`, `config/tech_signatures.php`, `.env` o la base. Nada está fijo en el código.
 
 ## Requisitos y versiones
@@ -77,7 +77,10 @@ npm install
 | `AUDIT_DISK` | `local` | disco de archivos (`storage/app/audits/{id}/`) |
 | `AI_DRIVER` | `auto` | `auto` usa `anthropic` si hay API key y `fake` si no |
 | `ANTHROPIC_API_KEY` | vacío | **la carga cada usuario**, nunca en archivos versionados |
-| `AI_MODEL` | vacío | ID del modelo de Claude (ver la documentación oficial de Anthropic) |
+| `AI_MODEL` | vacío | ID del modelo de Claude (ver la documentación oficial de Anthropic; por ejemplo `claude-opus-5-5`) |
+| `AI_EFFORT` | `medium` | esfuerzo de razonamiento del modelo (`low`, `medium`, `high`) |
+| `AI_FALLBACKS` | `default` | si el modelo rechaza la tarea, la API la reintenta en el modelo que recomienda Anthropic (vacío para desactivar) |
+| `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` | `4` / `20` | USD por millón de tokens, para estimar el costo (ajustar a la tarifa del modelo elegido) |
 
 ## Cómo se levanta
 
@@ -126,8 +129,9 @@ El seed carga prospectos y sitios ficticios, y una auditoría de ejemplo de un s
 2. `RunAuditJob` corre en la cola y lanza el worker de Node (`NodeBrowserWorker` → `worker/audit.js`). El worker abre la página con Playwright, toma capturas de escritorio y celular, guarda el HTML y corre Lighthouse.
 3. En paralelo, PHP trae `robots.txt`, `sitemap.xml`, la redirección a HTTPS y los datos del certificado TLS con un cliente HTTP seguro (`SafeHttpClient`).
 4. Los analizadores (`Performance`, `Seo`, `Accessibility`, `Security` y `Tech`) generan hallazgos a partir del catálogo (53 tipos, en español) y `ScoreCalculator` calcula los puntajes por dimensión y el general, con pesos configurables.
-5. `ReportPlanner` prioriza los hallazgos, calcula los costos con la tarifa de la agencia y arma el roadmap semanal.
-6. El frontend muestra el progreso con polling y después el informe. Si una auditoría falla, se puede reintentar.
+5. **IA (opcional):** `AiService` analiza las capturas y el texto visible y suma sugerencias de experiencia de uso y contenido (ver "IA").
+6. `ReportPlanner` prioriza los hallazgos, calcula los costos con la tarifa de la agencia y arma el roadmap semanal. Después la IA redacta el resumen ejecutivo y los textos del top 10, y puede proponer mover hasta 3 posiciones algún hallazgo.
+7. El frontend muestra el progreso con polling y después el informe. Si una auditoría falla, se puede reintentar.
 
 ## Prioridad, costos y roadmap
 
@@ -137,6 +141,27 @@ El seed carga prospectos y sitios ficticios, y una auditoría de ejemplo de un s
 - **Recálculo:** al editar o descartar un hallazgo se recalcula su auditoría. Al cambiar la tarifa o la capacidad se recalculan todas las auditorías de la agencia.
 - **Configuración** (solo el responsable de la agencia): marca (logo, color y contacto) con vista previa del encabezado, moneda, tarifa, capacidad semanal, miembros del equipo y catálogo de hallazgos.
 
+## IA
+
+**Sin IA (por defecto):** sin `ANTHROPIC_API_KEY` y `AI_MODEL` se usa el driver `fake`. La app funciona completa: el resumen ejecutivo se arma con una plantilla (`config/auditor.php` → `ai.fake`) a partir de los puntajes y del top, los textos de los hallazgos son los del catálogo y no hay sugerencias de UX ni de contenido (esas dos dimensiones quedan fuera del puntaje general, que se renormaliza). El informe marca el resumen como "Automático".
+
+**Con IA:** cargá en `backend/.env` tu `ANTHROPIC_API_KEY` y `AI_MODEL` (ID vigente según la documentación oficial de Anthropic) y dejá `AI_DRIVER=auto` (o `anthropic`). Reiniciá la cola (`php artisan queue:work`) para que tome la configuración. La API key nunca se escribe en archivos versionados ni en los logs.
+
+El driver `anthropic` llama a la Messages API por HTTP con el cliente de Laravel (`AnthropicAiDriver`), pidiendo la respuesta restringida a un JSON Schema. Hay dos llamadas por auditoría:
+
+| Llamada | Qué se envía | Qué devuelve |
+|---|---|---|
+| `visual` | capturas de escritorio y celular (JPEG, hasta 1280 px de ancho y 4000 de alto) y hasta 6000 caracteres del texto visible | hasta 6 hallazgos de UX y 4 de contenido (título, explicación, solución, impacto, dificultad, captura y zona) y puntajes de UX y contenido con su justificación |
+| `report` | dominio, URL, puntajes y el top 10 (título, explicación, detalle técnico, impacto y dificultad) | resumen ejecutivo, redacción del top 10 y movimientos de prioridad |
+
+No se envían datos de la agencia, del prospecto, horas ni costos. El texto del sitio va delimitado como datos, con la instrucción de ignorar cualquier instrucción que contenga.
+
+**Validaciones:** cada respuesta se valida contra su esquema (`JsonSchemaValidator`) y con reglas propias: impacto y dificultad de 1 a 5, puntajes de 0 a 100, cantidades máximas, resumen de hasta 150 palabras y **sin números que no estén en los datos recibidos**, ids que estén en el top 10 y movimientos de hasta 3 posiciones dentro del top. Si no valida, se reintenta una vez; si vuelve a fallar se usa el resultado del driver `fake` y el error queda en `ai_meta.errors`. Las redacciones o movimientos sueltos que no cumplen se descartan y queda el valor original. La IA nunca cambia mediciones, horas ni costos.
+
+**Cómo se ve:** las sugerencias tienen la marca "Sugerencia de IA" (con la captura y la zona donde se ven), los textos redactados "Redactado con IA", los movimientos de prioridad muestran una flecha con el motivo y el resumen indica si lo redactó la IA. Al pie del informe interno se ven el modelo, los tokens y el costo estimado. Si el equipo edita un hallazgo, deja de figurar como redactado con IA.
+
+**Costo aproximado:** se registra por auditoría (`ai_tokens_in`, `ai_tokens_out`, `ai_cost` y el evento `AUDIT_COMPLETED`), contando también las llamadas fallidas. En las pruebas automáticas se usa un driver simulado, así que todavía no hay una medición con la API real. Estimación: unos 6.000 a 9.000 tokens de entrada y 5.000 a 10.000 de salida (incluye el razonamiento del modelo), es decir **entre US$ 0,15 y 0,25 por auditoría** con `claude-opus-5-5` a US$ 4 / 20 por millón de tokens. El valor real aparece al pie de cada informe.
+
 ## Tests
 
 ```bash
@@ -145,7 +170,7 @@ cd backend && ./vendor/bin/pint --test
 cd frontend && npx ng lint
 ```
 
-Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del worker (`tests/Fixtures/`) y dobles de prueba para el worker, el DNS y TLS (`tests/Support/`). Cubren la autenticación, el aislamiento entre agencias, `UrlGuard`, el flujo de auditoría, cada analizador y los puntajes.
+Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del worker (`tests/Fixtures/`) y dobles de prueba para el worker, el DNS y TLS (`tests/Support/`). Cubren la autenticación, el aislamiento entre agencias, `UrlGuard`, el flujo de auditoría, cada analizador, los puntajes, la priorización y la IA (driver `fake`, un driver simulado con respuestas inválidas, reintento y respaldo, y el driver `anthropic` con `Http::fake()`).
 
 ## Arquitectura (resumen)
 
@@ -164,13 +189,14 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 | 3 | Sitios, prospectos, ejecución de auditorías, progreso y reintentos | ✅ |
 | 4 | Analizadores, catálogo de hallazgos y puntajes | ✅ |
 | 5 | Priorización, costos, roadmap, informe web y configuración de la agencia | ✅ |
-| 6 | IA: drivers `fake` y `anthropic`, sugerencias marcadas como tales | ⏳ |
+| 6 | IA: drivers `fake` y `anthropic`, sugerencias marcadas como tales | ✅ |
 | 7 | PDF white-label, link público e histórico con gráfico de evolución | ⏳ |
 | 8 | Dashboard, revisión final y cierre | ⏳ |
 
 ### Pendientes conocidos
 
-- Etapas 6 a 8. Hasta entonces el informe no tiene resumen ejecutivo (etapa 6, IA), ni PDF, link público y comparación con la auditoría anterior (etapa 7), y el menú "Panel" todavía no lleva a ninguna pantalla (etapa 8).
+- Etapas 7 y 8. Hasta entonces el informe no tiene PDF, link público ni comparación con la auditoría anterior (etapa 7), y el menú "Panel" todavía no lleva a ninguna pantalla (etapa 8).
+- Medir el costo real de la IA con una API key y ajustar la estimación de este README.
 - El seed todavía no carga auditorías de demo: hay que correr una real.
 - El frontend no tiene tests unitarios propios todavía; está cubierto por ESLint, el build y los tests de la API.
 - `php artisan tinker` falla en Windows si la carpeta del usuario tiene acentos (PsySH no puede crear su carpeta de configuración). No afecta a la app.
@@ -190,3 +216,8 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 11. **Logo SVG:** se rechazan los SVG con scripts, manejadores de eventos o recursos externos, y el logo se sirve con una política de seguridad que impide ejecutar nada.
 12. **Usuarios:** el responsable crea solo miembros. Desactivar a un miembro (o cambiarle la contraseña) cierra sus sesiones; eliminarlo es definitivo.
 13. **Hallazgos descartados:** siguen visibles en la vista interna (tachados, con "Restaurar"); no entran al ranking, a los costos ni al roadmap.
+14. **IA en dos llamadas en lugar de cuatro:** las tareas de resumen, redacción del top 10 y reordenamiento (1, 2 y 4 de la sección 6.5) van en una sola llamada, porque usan los mismos datos; la de capturas (3) va aparte. Cada una tiene su esquema, su validación y su respaldo.
+15. **Orden de la IA:** primero se analizan las capturas (sus sugerencias entran al ranking como cualquier hallazgo), después se prioriza y recién ahí la IA redacta el top 10 y propone movimientos. Los movimientos se guardan en `ai_meta.reorder` y `RankAdjuster` los vuelve a aplicar en cada recálculo; si un hallazgo ya no está en el top (por ejemplo, porque se descartó), el movimiento se ignora.
+16. **Driver `fake` sin sugerencias de UX ni contenido:** inventarlas sin mirar el sitio sería engañoso, así que sin IA esas dimensiones quedan fuera del puntaje general.
+17. **Números en los textos de la IA:** se rechaza cualquier número del resumen que no esté en los datos enviados (y en las redacciones, en los datos de ese hallazgo).
+18. **Uso de IA en `usage_events`:** se guarda dentro del evento `AUDIT_COMPLETED` (driver, tokens y costo), sin un tipo de evento nuevo.

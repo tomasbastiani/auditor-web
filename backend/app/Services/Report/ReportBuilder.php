@@ -92,9 +92,41 @@ class ReportBuilder
                 'cost_min' => $showCosts ? round($ranked->sum('cost_min'), 2) : null,
                 'cost_max' => $showCosts ? round($ranked->sum('cost_max'), 2) : null,
             ],
+            'ai' => $this->ai($audit, $internal),
             'disclaimer' => $this->disclaimer($audit, $agency),
             'report' => null,
         ];
+    }
+
+    /** Qué hizo la IA en esta auditoría: origen de los textos, justificaciones y movimientos de prioridad. */
+    private function ai(Audit $audit, bool $internal): array
+    {
+        $meta = $audit->ai_meta ?? [];
+        $tasks = $meta['tasks'] ?? [];
+        $sources = array_column($tasks, 'source');
+
+        $data = [
+            'driver' => $audit->ai_driver,
+            // true si al menos una tarea la resolvió la IA (y no el driver fake o el respaldo)
+            'used' => in_array('anthropic', $sources, true),
+            'summary_by_ai' => ($tasks['report']['source'] ?? null) === 'anthropic',
+            'ux_justification' => $meta['ux_justification'] ?? null,
+            'content_justification' => $meta['content_justification'] ?? null,
+            'reorder' => array_values(array_map(fn ($m) => [
+                'finding_id' => (int) $m['finding_id'], 'delta' => (int) $m['delta'], 'reason' => (string) $m['reason'],
+            ], $meta['reorder'] ?? [])),
+        ];
+        if ($internal) {
+            $data += [
+                'model' => $meta['model'] ?? null,
+                'tokens_in' => (int) $audit->ai_tokens_in,
+                'tokens_out' => (int) $audit->ai_tokens_out,
+                'cost_usd' => (float) $audit->ai_cost,
+                'fallbacks' => count(array_filter($sources, fn ($s) => $s === 'fallback')),
+            ];
+        }
+
+        return $data;
     }
 
     /** @param  Collection<int, Finding>  $ranked */

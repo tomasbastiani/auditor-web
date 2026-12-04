@@ -33,6 +33,8 @@ class FindingResource extends JsonResource
             'evidence' => $this->evidence,
             'status' => $this->status,
             'edited' => $this->edited_by !== null,
+            // Texto redactado por la IA (y no editado después por el equipo)
+            'ai_written' => ! empty($this->evidence['ai_rewritten']) && $this->edited_by === null,
         ];
     }
 }
