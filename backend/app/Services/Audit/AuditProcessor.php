@@ -11,6 +11,7 @@ use App\Services\Analyzers\SecurityAnalyzer;
 use App\Services\Analyzers\SeoAnalyzer;
 use App\Services\Analyzers\TechAnalyzer;
 use App\Services\Findings\FindingBuilder;
+use App\Services\Report\ReportPlanner;
 use App\Services\Scoring\ScoreCalculator;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class AuditProcessor
         private TechAnalyzer $tech,
         private FindingBuilder $builder,
         private ScoreCalculator $scores,
+        private ReportPlanner $planner,
     ) {
     }
 
@@ -82,5 +84,6 @@ class AuditProcessor
         });
 
         $onStep && $onStep(Audit::STEP_REPORT);
+        $this->planner->recalculate($audit);
     }
 }

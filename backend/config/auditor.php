@@ -153,6 +153,14 @@ return [
         'top_first' => 5,
         'top_table' => 10,
         'roadmap_max_weeks' => 8,
+        'disclaimer' => 'Auditoría automatizada y pasiva de la página indicada, realizada el {fecha}. Los puntajes y estimaciones son orientativos y no reemplazan una revisión profesional completa.',
+    ],
+
+    // Configuración de la agencia (pantalla del owner)
+    'agency_limits' => [
+        'currencies' => ['USD', 'ARS', 'EUR', 'BRL', 'CLP', 'MXN', 'UYU', 'COP', 'PEN'],
+        'max_hourly_rate' => 1000000,
+        'max_weekly_capacity_hours' => 168,
     ],
 
     'pagination' => [

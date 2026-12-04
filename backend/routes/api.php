@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AgencyController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\FindingController;
+use App\Http\Controllers\Api\FindingTypeController;
 use App\Http\Controllers\Api\ProspectController;
 use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,6 +22,9 @@ Route::prefix('v1')->group(function () {
     // Autenticación
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
+
+    // Logo de la agencia (público: va en el informe compartido)
+    Route::get('/public/agencies/{slug}/logo', [AgencyController::class, 'logo']);
 
     // Capturas por URL firmada y temporal (las <img> no pueden mandar el token)
     Route::get('/audits/{audit}/screenshots/{device}', [AuditController::class, 'screenshot'])
@@ -37,5 +44,17 @@ Route::prefix('v1')->group(function () {
         Route::post('/audits', [AuditController::class, 'store'])->middleware('throttle:30,1');
         Route::get('/audits/{audit}', [AuditController::class, 'show']);
         Route::post('/audits/{audit}/retry', [AuditController::class, 'retry']);
+        Route::patch('/findings/{finding}', [FindingController::class, 'update']);
+
+        // Agencia (solo owner)
+        Route::middleware('role:owner')->group(function () {
+            Route::get('/agency', [AgencyController::class, 'show']);
+            Route::put('/agency', [AgencyController::class, 'update']);
+            Route::post('/agency/logo', [AgencyController::class, 'uploadLogo']);
+            Route::delete('/agency/logo', [AgencyController::class, 'deleteLogo']);
+            Route::apiResource('users', UserController::class)->except('show');
+            Route::get('/finding-types', [FindingTypeController::class, 'index']);
+            Route::put('/finding-types/{findingType}', [FindingTypeController::class, 'update']);
+        });
     });
 });

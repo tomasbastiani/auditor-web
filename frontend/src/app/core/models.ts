@@ -120,6 +120,7 @@ export interface Finding {
   is_suggestion: boolean;
   evidence: Record<string, unknown> | null;
   status: FindingStatus;
+  edited?: boolean;
 }
 
 export interface RoadmapWeek {
@@ -164,7 +165,8 @@ export interface ReportData {
   roadmap: RoadmapWeek[];
   comparison: Comparison | null;
   show_costs: boolean;
-  totals: { hours_min: number; hours_max: number; cost_min: number | null; cost_max: number | null };
+  roadmap_capacity: number;
+  totals: { count: number; hours_min: number; hours_max: number; cost_min: number | null; cost_max: number | null };
   disclaimer: string;
   report?: {
     pdf_status: string | null;

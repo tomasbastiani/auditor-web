@@ -9,6 +9,7 @@ use App\Models\Audit;
 use App\Models\AuditScreenshot;
 use App\Models\Site;
 use App\Services\Audit\AuditRequester;
+use App\Services\Report\ReportBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -50,12 +51,20 @@ class AuditController extends Controller
         return (new AuditResource($audit->load('site', 'screenshots')))->response()->setStatusCode(201);
     }
 
-    public function show(Audit $audit)
+    public function show(Audit $audit, ReportBuilder $reports)
     {
         $this->authorize('view', $audit);
         $audit->load('site', 'screenshots');
 
-        return new AuditResource($audit);
+        return self::detail($audit, $reports);
+    }
+
+    /** Detalle de la auditoría; si está completa, incluye el informe. */
+    public static function detail(Audit $audit, ReportBuilder $reports): AuditResource
+    {
+        $report = $audit->status === Audit::STATUS_COMPLETED ? $reports->build($audit) : null;
+
+        return (new AuditResource($audit))->withReport($report);
     }
 
     public function retry(Audit $audit, AuditRequester $requester)

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AuditDetail, AuditsService } from '../../core/api.services';
 import { NotifyService, errorMessage } from '../../core/notify.service';
@@ -15,13 +15,13 @@ import { AuditResultComponent } from './audit-result.component';
     } @else if (!audit()) {
       <mat-progress-bar mode="indeterminate" />
     } @else if (audit()!.status === 'completed') {
-      <app-audit-result [audit]="audit()!" (changed)="load()" />
+      <app-audit-result [audit]="audit()!" (updated)="audit.set($event)" />
     } @else {
       <app-audit-progress [audit]="audit()!" [retrying]="retrying()" (retry)="retry()" />
     }
   `,
 })
-export class AuditPageComponent implements OnInit {
+export class AuditPageComponent {
   id = input.required<string>();
   private api = inject(AuditsService);
   private notify = inject(NotifyService);
@@ -32,9 +32,17 @@ export class AuditPageComponent implements OnInit {
   retrying = signal(false);
   private timer: ReturnType<typeof setTimeout> | null = null;
 
-  ngOnInit(): void {
+  constructor() {
     this.destroyRef.onDestroy(() => this.stopPolling());
-    this.load();
+    // "Volver a auditar" navega a otra auditoría con el mismo componente: se recarga al cambiar el id
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.audit.set(null);
+        this.error.set(null);
+        this.load();
+      });
+    });
   }
 
   load(): void {

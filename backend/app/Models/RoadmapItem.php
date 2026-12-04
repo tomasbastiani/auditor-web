@@ -12,6 +12,13 @@ class RoadmapItem extends Model
 
     protected $fillable = ['audit_id', 'week_number', 'finding_id', 'sort_order'];
 
+    protected $casts = [
+        'audit_id' => 'integer',
+        'week_number' => 'integer',
+        'finding_id' => 'integer',
+        'sort_order' => 'integer',
+    ];
+
     public function finding(): BelongsTo
     {
         return $this->belongsTo(Finding::class);

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards';
+import { authGuard, guestGuard, ownerGuard } from './core/guards';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent), title: 'Ingresar · Auditor Web' },
@@ -13,6 +13,7 @@ export const routes: Routes = [
       { path: 'auditorias/:id', loadComponent: () => import('./features/audits/audit-page.component').then((m) => m.AuditPageComponent), title: 'Auditoría · Auditor Web' },
       { path: 'sitios', loadComponent: () => import('./features/sites/sites-list.component').then((m) => m.SitesListComponent), title: 'Sitios · Auditor Web' },
       { path: 'sitios/:id', loadComponent: () => import('./features/sites/site-detail.component').then((m) => m.SiteDetailComponent), title: 'Sitio · Auditor Web' },
+      { path: 'configuracion', canActivate: [ownerGuard], loadComponent: () => import('./features/settings/settings-page.component').then((m) => m.SettingsPageComponent), title: 'Configuración · Auditor Web' },
       { path: 'prospectos', loadComponent: () => import('./features/prospects/prospects-list.component').then((m) => m.ProspectsListComponent), title: 'Prospectos · Auditor Web' },
     ],
   },

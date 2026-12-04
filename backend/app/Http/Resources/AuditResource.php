@@ -7,9 +7,20 @@ use Illuminate\Support\Facades\URL;
 
 class AuditResource extends JsonResource
 {
+    /** Datos del informe completo (solo en el detalle de una auditoría completa). */
+    public ?array $reportData = null;
+
+    public function withReport(?array $report): static
+    {
+        $this->reportData = $report;
+
+        return $this;
+    }
+
     public function toArray($request): array
     {
         return [
+            'report' => $this->when($this->reportData !== null, fn () => $this->reportData),
             'id' => $this->id,
             'site_id' => $this->site_id,
             'domain' => $this->whenLoaded('site', fn () => $this->site->domain),

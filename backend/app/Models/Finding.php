@@ -33,6 +33,8 @@ class Finding extends Model
         'priority_rank' => 'integer',
         'is_suggestion' => 'boolean',
         'evidence' => 'array',
+        'audit_id' => 'integer',
+        'edited_by' => 'integer',
     ];
 
     public function audit(): BelongsTo

@@ -4,7 +4,7 @@ Herramienta para **agencias digitales y equipos de desarrollo**: se carga la URL
 
 El objetivo comercial es que la agencia audite gratis a un prospecto y que el informe se convierta en su propuesta de venta.
 
-> **Estado: en desarrollo.** Están hechas las etapas 1 a 4 (de 8): ya se pueden correr auditorías reales con puntajes y hallazgos. Ver [Estado del proyecto](#estado-del-proyecto).
+> **Estado: en desarrollo.** Están hechas las etapas 1 a 5 (de 8): ya se pueden correr auditorías reales y ver el informe completo con prioridades, costos y roadmap. Ver [Estado del proyecto](#estado-del-proyecto).
 
 La especificación completa está en [`SPEC.md`](SPEC.md) y las reglas para quien mantiene el código en [`CLAUDE.md`](CLAUDE.md).
 
@@ -103,6 +103,7 @@ Comandos útiles:
 php artisan catalog:sync          # sincroniza el catálogo de tipos de hallazgo con la base
 php artisan audits:fail-stale     # marca como fallidas las auditorías trabadas (cada 5 min)
 php artisan audits:prune-raw      # borra datos crudos vencidos (diario, 03:30)
+php artisan audits:recalculate    # recalcula prioridad, costos y roadmap (por ejemplo, después de actualizar)
 
 # Prueba de humo del worker
 cd worker
@@ -125,7 +126,16 @@ El seed carga prospectos y sitios ficticios, y una auditoría de ejemplo de un s
 2. `RunAuditJob` corre en la cola y lanza el worker de Node (`NodeBrowserWorker` → `worker/audit.js`). El worker abre la página con Playwright, toma capturas de escritorio y celular, guarda el HTML y corre Lighthouse.
 3. En paralelo, PHP trae `robots.txt`, `sitemap.xml`, la redirección a HTTPS y los datos del certificado TLS con un cliente HTTP seguro (`SafeHttpClient`).
 4. Los analizadores (`Performance`, `Seo`, `Accessibility`, `Security` y `Tech`) generan hallazgos a partir del catálogo (53 tipos, en español) y `ScoreCalculator` calcula los puntajes por dimensión y el general, con pesos configurables.
-5. El frontend muestra el progreso con polling y después el resultado. Si una auditoría falla, se puede reintentar.
+5. `ReportPlanner` prioriza los hallazgos, calcula los costos con la tarifa de la agencia y arma el roadmap semanal.
+6. El frontend muestra el progreso con polling y después el informe. Si una auditoría falla, se puede reintentar.
+
+## Prioridad, costos y roadmap
+
+- **Prioridad:** `(impacto × peso de la gravedad) / dificultad`, con pesos crítico 4, alto 3, medio 2 y bajo 1 (`config/auditor.php`). Solo entran al ranking los hallazgos abiertos o aceptados; los descartados quedan afuera. Los 5 primeros son "Resolvé esto primero" y los 10 primeros, la tabla principal.
+- **Costo:** `horas × tarifa por hora` de la agencia, siempre como rango (mínimo – máximo).
+- **Roadmap:** se recorren los hallazgos por prioridad y se llenan semanas hasta la capacidad semanal de la agencia (con las horas máximas). Hasta 8 semanas; lo que sobra va a "Más adelante".
+- **Recálculo:** al editar o descartar un hallazgo se recalcula su auditoría. Al cambiar la tarifa o la capacidad se recalculan todas las auditorías de la agencia.
+- **Configuración** (solo el responsable de la agencia): marca (logo, color y contacto) con vista previa del encabezado, moneda, tarifa, capacidad semanal, miembros del equipo y catálogo de hallazgos.
 
 ## Tests
 
@@ -153,14 +163,16 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 | 2 | Base de datos, autenticación, roles y multi-agencia | ✅ |
 | 3 | Sitios, prospectos, ejecución de auditorías, progreso y reintentos | ✅ |
 | 4 | Analizadores, catálogo de hallazgos y puntajes | ✅ |
-| 5 | Priorización, costos, roadmap, informe web y configuración de la agencia | ⏳ |
+| 5 | Priorización, costos, roadmap, informe web y configuración de la agencia | ✅ |
 | 6 | IA: drivers `fake` y `anthropic`, sugerencias marcadas como tales | ⏳ |
 | 7 | PDF white-label, link público e histórico con gráfico de evolución | ⏳ |
 | 8 | Dashboard, revisión final y cierre | ⏳ |
 
 ### Pendientes conocidos
 
-- Etapas 5 a 8 completas. Hasta la etapa 5, los hallazgos se generan con horas pero todavía sin costo ni prioridad.
+- Etapas 6 a 8. Hasta entonces el informe no tiene resumen ejecutivo (etapa 6, IA), ni PDF, link público y comparación con la auditoría anterior (etapa 7), y el menú "Panel" todavía no lleva a ninguna pantalla (etapa 8).
+- El seed todavía no carga auditorías de demo: hay que correr una real.
+- El frontend no tiene tests unitarios propios todavía; está cubierto por ESLint, el build y los tests de la API.
 - `php artisan tinker` falla en Windows si la carpeta del usuario tiene acentos (PsySH no puede crear su carpeta de configuración). No afecta a la app.
 
 ## Decisiones (diferencias con SPEC.md)
@@ -170,3 +182,11 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 3. **Puertos 8010 (API) y 4300 (frontend)** en lugar de 8000 y 4200, para poder levantarlo junto con otros proyectos locales.
 4. **API con `php artisan serve`**, que es más simple que configurar Apache.
 5. **Firmas de tecnologías propias** en lugar de una librería externa.
+6. **Roadmap en orden estricto de prioridad:** un hallazgo nunca se adelanta a otro más importante para llenar una semana. Si un hallazgo solo supera la capacidad semanal, ocupa una semana entera.
+7. **Desempates de prioridad:** a igual puntaje va primero el de mayor impacto, después el de menos horas y, por último, el más antiguo.
+8. **Catálogo de hallazgos:** los cambios se aplican a las auditorías nuevas. Las ya hechas conservan sus valores y se ajustan desde cada informe.
+9. **Cambio de tarifa o capacidad:** se recalculan en el momento todas las auditorías completas de la agencia (no en la cola).
+10. **Límite mensual de auditorías:** no lo edita la agencia (es un límite del plan); se muestra en la configuración.
+11. **Logo SVG:** se rechazan los SVG con scripts, manejadores de eventos o recursos externos, y el logo se sirve con una política de seguridad que impide ejecutar nada.
+12. **Usuarios:** el responsable crea solo miembros. Desactivar a un miembro (o cambiarle la contraseña) cierra sus sesiones; eliminarlo es definitivo.
+13. **Hallazgos descartados:** siguen visibles en la vista interna (tachados, con "Restaurar"); no entran al ranking, a los costos ni al roadmap.

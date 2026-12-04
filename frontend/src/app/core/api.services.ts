@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AuditSummary, Comparison, Paginated, Prospect, ReportData, Screenshot, SiteDetail, SiteSummary } from './models';
+import { Agency, AuditSummary, Comparison, FindingStatus, FindingType, Paginated, Prospect, ReportData, Screenshot, SiteDetail, SiteSummary, User } from './models';
 
 function params(obj: Record<string, string | number | null | undefined>): HttpParams {
   let p = new HttpParams();
@@ -82,5 +82,79 @@ export class AuditsService {
   }
   compare(id: number, otherId: number): Observable<Comparison> {
     return this.http.get<Comparison>(`${this.base}/${id}/compare/${otherId}`);
+  }
+}
+
+export interface FindingUpdate {
+  title?: string;
+  business_explanation?: string;
+  fix_suggestion?: string | null;
+  hours_min?: number;
+  hours_max?: number;
+  status?: FindingStatus;
+}
+
+@Injectable({ providedIn: 'root' })
+export class FindingsService {
+  private http = inject(HttpClient);
+
+  /** Devuelve la auditoría con el informe ya recalculado. */
+  update(id: number, data: FindingUpdate): Observable<AuditDetail> {
+    return this.http.patch<AuditDetail>(`/api/v1/findings/${id}`, data);
+  }
+}
+
+export type AgencyUpdate = Partial<Pick<Agency, 'name' | 'primary_color' | 'contact_email' | 'contact_phone' | 'website' | 'timezone' | 'currency' | 'hourly_rate' | 'weekly_capacity_hours'>>;
+
+@Injectable({ providedIn: 'root' })
+export class AgencyService {
+  private http = inject(HttpClient);
+  private base = '/api/v1/agency';
+
+  get(): Observable<Agency> {
+    return this.http.get<Agency>(this.base);
+  }
+  update(data: AgencyUpdate): Observable<Agency> {
+    return this.http.put<Agency>(this.base, data);
+  }
+  uploadLogo(file: File): Observable<Agency> {
+    const body = new FormData();
+    body.append('logo', file);
+    return this.http.post<Agency>(`${this.base}/logo`, body);
+  }
+  deleteLogo(): Observable<Agency> {
+    return this.http.delete<Agency>(`${this.base}/logo`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class UsersService {
+  private http = inject(HttpClient);
+  private base = '/api/v1/users';
+
+  list(): Observable<{ data: User[] }> {
+    return this.http.get<{ data: User[] }>(this.base);
+  }
+  create(data: { name: string; email: string; password: string }): Observable<User> {
+    return this.http.post<User>(this.base, data);
+  }
+  update(id: number, data: { name?: string; email?: string; password?: string | null; is_active?: boolean }): Observable<User> {
+    return this.http.put<User>(`${this.base}/${id}`, data);
+  }
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class FindingTypesService {
+  private http = inject(HttpClient);
+  private base = '/api/v1/finding-types';
+
+  list(dimension?: string): Observable<{ data: FindingType[] }> {
+    return this.http.get<{ data: FindingType[] }>(this.base, { params: params({ dimension }) });
+  }
+  update(id: number, data: Partial<FindingType>): Observable<FindingType> {
+    return this.http.put<FindingType>(`${this.base}/${id}`, data);
   }
 }
