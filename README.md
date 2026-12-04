@@ -4,7 +4,7 @@ Herramienta para **agencias digitales y equipos de desarrollo**: se carga la URL
 
 El objetivo comercial es que la agencia audite gratis a un prospecto y que el informe se convierta en su propuesta de venta.
 
-> **Estado: en desarrollo.** Están hechas las etapas 1 a 3 y gran parte de la 4 (de 8). Ver [Estado del proyecto](#estado-del-proyecto).
+> **Estado: en desarrollo.** Están hechas las etapas 1 a 4 (de 8): ya se pueden correr auditorías reales con puntajes y hallazgos. Ver [Estado del proyecto](#estado-del-proyecto).
 
 La especificación completa está en [`SPEC.md`](SPEC.md) y las reglas para quien mantiene el código en [`CLAUDE.md`](CLAUDE.md).
 
@@ -152,7 +152,7 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 | 1 | Entorno, estructura, worker y prueba de humo | ✅ |
 | 2 | Base de datos, autenticación, roles y multi-agencia | ✅ |
 | 3 | Sitios, prospectos, ejecución de auditorías, progreso y reintentos | ✅ |
-| 4 | Analizadores, catálogo de hallazgos y puntajes | 🟡 en curso |
+| 4 | Analizadores, catálogo de hallazgos y puntajes | ✅ |
 | 5 | Priorización, costos, roadmap, informe web y configuración de la agencia | ⏳ |
 | 6 | IA: drivers `fake` y `anthropic`, sugerencias marcadas como tales | ⏳ |
 | 7 | PDF white-label, link público e histórico con gráfico de evolución | ⏳ |
@@ -160,8 +160,8 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 
 ### Pendientes conocidos
 
-- Cuando PHP lanza el worker, `page.html` queda vacío, así que los analizadores de SEO y tecnologías no reciben el HTML en una auditoría real. Los tests pasan porque usan fixtures. Es lo que falta para cerrar la etapa 4.
-- Etapas 5 a 8 completas.
+- Etapas 5 a 8 completas. Hasta la etapa 5, los hallazgos se generan con horas pero todavía sin costo ni prioridad.
+- `php artisan tinker` falla en Windows si la carpeta del usuario tiene acentos (PsySH no puede crear su carpeta de configuración). No afecta a la app.
 
 ## Decisiones (diferencias con SPEC.md)
 

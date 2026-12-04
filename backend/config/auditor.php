@@ -103,7 +103,9 @@ return [
         'min_savings_bytes' => 20 * 1024,
     ],
 
-    'security' => [
+    // Analizador de seguridad pasiva. No confundir con 'security' (reglas de red del worker y
+    // del cliente HTTP): si ambas usaran la misma clave, esta pisaría a aquella.
+    'security_analysis' => [
         'cert_expiry_warning_days' => 30,
         'penalties' => [
             'security.no_https' => 30,

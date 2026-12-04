@@ -17,7 +17,9 @@ const allowPrivate = args['allow-private'] === true || args['allow-private'] ===
 const totalTimeout = parseInt(args.timeout || '180000', 10);
 const navTimeout = parseInt(args['nav-timeout'] || '60000', 10);
 const userAgentSuffix = args['user-agent'] || 'AuditorWebBot/1.0';
-const maxHtmlBytes = parseInt(args['max-html-bytes'] || String(5 * 1024 * 1024), 10);
+// Un límite ausente, 0 o inválido no puede vaciar el HTML: se usa el valor por defecto.
+const parsedMaxHtml = parseInt(args['max-html-bytes'], 10);
+const maxHtmlBytes = parsedMaxHtml > 0 ? parsedMaxHtml : 5 * 1024 * 1024;
 const maxShotHeight = parseInt(args['max-shot-height'] || '3000', 10);
 
 if (!args.url || !outDir) {

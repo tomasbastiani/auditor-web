@@ -108,7 +108,7 @@ class SecurityAnalyzerTest extends TestCase
     public function test_score_is_100_minus_penalties(): void
     {
         $r = $this->analyze(['headers' => []]);
-        $p = config('auditor.security.penalties');
+        $p = config('auditor.security_analysis.penalties');
         $expected = 100 - $p['security.missing_hsts'] - $p['security.missing_csp'] - $p['security.missing_frame_protection']
             - $p['security.missing_content_type_options'] - $p['security.missing_referrer_policy'] - $p['security.missing_permissions_policy'];
         $this->assertSame($expected, $r->score);

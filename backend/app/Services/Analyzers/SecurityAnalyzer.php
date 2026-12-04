@@ -13,7 +13,7 @@ class SecurityAnalyzer implements Analyzer
     public function analyze(AuditContext $ctx): AnalyzerResult
     {
         $r = new AnalyzerResult('security');
-        $cfg = config('auditor.security');
+        $cfg = config('auditor.security_analysis');
         $isHttps = str_starts_with(strtolower($ctx->finalUrl()), 'https://');
         $headers = $ctx->headers();
 
