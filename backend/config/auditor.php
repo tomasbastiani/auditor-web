@@ -156,6 +156,14 @@ return [
         'disclaimer' => 'Auditoría automatizada y pasiva de la página indicada, realizada el {fecha}. Los puntajes y estimaciones son orientativos y no reemplazan una revisión profesional completa.',
     ],
 
+    // Panel (dashboard): rangos de puntaje (los mismos colores que el informe) y cantidades a mostrar
+    'dashboard' => [
+        'score_ranges' => ['red' => [0, 49], 'amber' => [50, 89], 'green' => [90, 100]],
+        'top_problems' => 5,
+        'shared_links' => 10,
+        'recent_audits' => 5,
+    ],
+
     // PDF del informe: capturas embebidas (px de ancho máximo y alto máximo) y calidad JPEG
     'pdf' => [
         'desktop_width' => 1000,

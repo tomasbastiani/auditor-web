@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AgencyController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FindingController;
 use App\Http\Controllers\Api\FindingTypeController;
 use App\Http\Controllers\Api\ProspectController;
@@ -57,6 +58,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/audits/{audit}/report/pdf', [ReportController::class, 'downloadPdf']);
         Route::post('/audits/{audit}/share', [ReportController::class, 'share']);
         Route::delete('/audits/{audit}/share', [ReportController::class, 'revoke']);
+        Route::get('/dashboard', DashboardController::class);
         Route::patch('/findings/{finding}', [FindingController::class, 'update']);
 
         // Agencia (solo owner)

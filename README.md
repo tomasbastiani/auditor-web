@@ -121,7 +121,11 @@ node audit.js --url=https://example.com --out=../backend/storage/app/audits/smok
 | Estudio Pixel | `member@demo.test` | `password` | miembro |
 | Agencia Ejemplo | `owner@ejemplo.test` | `password` | dueño/a (otra agencia, para probar el aislamiento) |
 
-El seed carga prospectos y sitios ficticios, y una auditoría de ejemplo de un sitio con problemas (`database/demo/bad/`).
+`php artisan migrate:fresh --seed` carga datos de demo sin abrir Chrome ni salir a internet (`DemoSeeder` y `DemoAuditsSeeder`):
+
+- **Estudio Pixel:** 3 prospectos con su sitio y 7 auditorías completas en fechas distintas (2 o 3 por sitio, de hace dos meses a hoy), así el gráfico de evolución y la comparación tienen datos. Salen del fixture `database/demo/bad/` (un sitio con problemas) y pasan por el pipeline real —analizadores, puntajes, priorización, costos y el driver de IA `fake`—; cada auditoría posterior corrige algunos problemas (títulos, textos alternativos, encabezados, HTTPS, headers de seguridad), por eso el puntaje sube. Los chequeos de dominio (DNS, certificado, robots) se simulan.
+- Una auditoría **fallida** (el sitio no respondió) y un **link público activo** con algunas visitas.
+- **Agencia Ejemplo:** un sitio con su propia auditoría, que no se ve desde Estudio Pixel.
 
 ## Cómo funciona una auditoría
 
@@ -162,6 +166,19 @@ No se envían datos de la agencia, del prospecto, horas ni costos. El texto del 
 
 **Costo aproximado:** se registra por auditoría (`ai_tokens_in`, `ai_tokens_out`, `ai_cost` y el evento `AUDIT_COMPLETED`), contando también las llamadas fallidas. En las pruebas automáticas se usa un driver simulado, así que todavía no hay una medición con la API real. Estimación: unos 6.000 a 9.000 tokens de entrada y 5.000 a 10.000 de salida (incluye el razonamiento del modelo), es decir **entre US$ 0,15 y 0,25 por auditoría** con `claude-opus-5-5` a US$ 4 / 20 por millón de tokens. El valor real aparece al pie de cada informe.
 
+## Panel
+
+El menú **Panel** (`GET /api/v1/dashboard`, `DashboardService`) muestra:
+
+- Auditorías del mes contra el límite del plan.
+- Puntaje promedio y cuántos sitios están en rojo (0–49), ámbar (50–89) y verde (90–100).
+- Los problemas más frecuentes (en cuántos sitios aparece cada uno).
+- Los links públicos activos con sus visitas.
+- El costo y los tokens de IA del mes.
+- Las últimas auditorías.
+
+El promedio, la distribución y los problemas frecuentes usan la **última auditoría completa de cada sitio**, que es la foto actual de la cartera. Los rangos de color y las cantidades a mostrar están en `config/auditor.php` (`dashboard`). Una agencia sin auditorías ve un estado vacío con el acceso a la primera.
+
 ## PDF, link público e histórico
 
 - **PDF:** "Generar PDF" lo encola (`GenerateReportPdfJob`). `PdfRenderer` arma el HTML del informe con una plantilla Blade (`resources/views/reports/pdf.blade.php`), con las mismas secciones y el mismo orden que la vista web, las capturas y el logo embebidos, y `worker/pdf.js` lo convierte en A4 con la marca en el encabezado y el número de página al pie. El worker bloquea cualquier pedido que no sea `data:` o `file:`. La UI muestra "Generando PDF…" y habilita la descarga al terminar; si después se edita un hallazgo o la marca, avisa que conviene regenerarlo. Se registra `REPORT_PDF_GENERATED`.
@@ -176,7 +193,7 @@ cd backend && ./vendor/bin/pint --test
 cd frontend && npx ng lint
 ```
 
-Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del worker (`tests/Fixtures/`) y dobles de prueba para el worker, el DNS y TLS (`tests/Support/`). Cubren la autenticación, el aislamiento entre agencias, `UrlGuard`, el flujo de auditoría, cada analizador, los puntajes, la priorización y la IA (driver `fake`, un driver simulado con respuestas inválidas, reintento y respaldo, y el driver `anthropic` con `Http::fake()`), el PDF (cola, descarga, escape del contenido y capturas embebidas), el link público (vencimiento, revocación, regeneración, visitas y datos ocultos) y la comparación entre auditorías.
+Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del worker (`tests/Fixtures/`) y dobles de prueba para el worker, el DNS y TLS (`tests/Support/`). Cubren la autenticación, el aislamiento entre agencias, `UrlGuard`, el flujo de auditoría, cada analizador, los puntajes, la priorización y la IA (driver `fake`, un driver simulado con respuestas inválidas, reintento y respaldo, y el driver `anthropic` con `Http::fake()`), el PDF (cola, descarga, escape del contenido y capturas embebidas), el link público (vencimiento, revocación, regeneración, visitas y datos ocultos), la comparación entre auditorías, el panel (métricas, aislamiento y agencia vacía) y el seed de demo completo.
 
 ## Arquitectura (resumen)
 
@@ -197,13 +214,11 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 | 5 | Priorización, costos, roadmap, informe web y configuración de la agencia | ✅ |
 | 6 | IA: drivers `fake` y `anthropic`, sugerencias marcadas como tales | ✅ |
 | 7 | PDF white-label, link público e histórico con gráfico de evolución | ✅ |
-| 8 | Dashboard, revisión final y cierre | ⏳ |
+| 8 | Dashboard, datos de demo, revisión final y cierre | ✅ |
 
 ### Pendientes conocidos
 
-- Etapa 8. Hasta entonces el menú "Panel" no lleva a ninguna pantalla.
 - Medir el costo real de la IA con una API key y ajustar la estimación de este README.
-- El seed todavía no carga auditorías de demo: hay que correr una real.
 - El frontend no tiene tests unitarios propios todavía; está cubierto por ESLint, el build y los tests de la API.
 - `php artisan tinker` falla en Windows si la carpeta del usuario tiene acentos (PsySH no puede crear su carpeta de configuración). No afecta a la app.
 
@@ -232,3 +247,5 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 21. **"Mostrar costos" se guarda por informe** y se aplica tanto al link público como al PDF, para que lo que ve el prospecto sea siempre lo mismo.
 22. **Compartir y generar el PDF** lo pueden hacer el responsable y los miembros (es trabajo diario, como auditar).
 23. **El link se mantiene al reactivarlo:** desactivar y volver a activar conserva el mismo token; para invalidar un link ya enviado está "Generar link nuevo".
+24. **Métricas del panel sobre la última auditoría de cada sitio:** el SPEC no fija la base del promedio y los problemas frecuentes; promediar todas las auditorías mezclaría versiones viejas de un mismo sitio. El uso del mes y el costo de IA sí cuentan todas las auditorías del mes.
+25. **Auditorías de demo sin navegador:** el seed procesa el fixture con el pipeline real y la IA `fake` (aunque haya una API key cargada) en lugar de auditar sitios reales, para que `migrate:fresh --seed` funcione sin red y siempre dé lo mismo.

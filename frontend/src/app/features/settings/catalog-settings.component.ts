@@ -43,6 +43,8 @@ const dimLabel = (k: string): string => DIMENSION_LABELS[k] ?? (k === 'tech' ? '
               <td><mat-slide-toggle [checked]="t.is_active" (change)="toggle(t, $event.checked)" [attr.aria-label]="'Activar ' + t.default_title" /></td>
               <td><button mat-icon-button (click)="edit(t)" aria-label="Editar"><mat-icon>edit</mat-icon></button></td>
             </tr>
+          } @empty {
+            <tr><td colspan="7" class="muted">{{ types().length ? 'No hay tipos de hallazgo en esta área.' : 'Cargando el catálogo…' }}</td></tr>
           }
         </tbody>
       </table>
@@ -50,9 +52,6 @@ const dimLabel = (k: string): string => DIMENSION_LABELS[k] ?? (k === 'tech' ? '
   `,
   styles: [
     `
-      table.simple { width: 100%; border-collapse: collapse; font-size: 14px; }
-      table.simple th, table.simple td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-      table.simple th { font-size: 12px; color: var(--muted); font-weight: 500; }
       .code { font-size: 11px; color: var(--muted); font-family: monospace; }
       .inactive td { color: var(--muted); }
       .nowrap { white-space: nowrap; }

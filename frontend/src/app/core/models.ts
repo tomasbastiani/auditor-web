@@ -224,6 +224,8 @@ export interface FindingType {
 
 export interface Dashboard {
   month: { used: number; limit: number };
+  sites_count: number;
+  audited_sites: number;
   average_overall: number | null;
   distribution: { red: number; amber: number; green: number };
   top_problems: { code: string; title: string; count: number }[];

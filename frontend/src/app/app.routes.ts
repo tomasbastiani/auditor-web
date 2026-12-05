@@ -12,6 +12,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
       { path: '', loadComponent: () => import('./features/audits/new-audit.component').then((m) => m.NewAuditComponent), title: 'Nueva auditoría · Auditor Web' },
+      { path: 'panel', loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent), title: 'Panel · Auditor Web' },
       { path: 'auditorias/:id', loadComponent: () => import('./features/audits/audit-page.component').then((m) => m.AuditPageComponent), title: 'Auditoría · Auditor Web' },
       { path: 'sitios', loadComponent: () => import('./features/sites/sites-list.component').then((m) => m.SitesListComponent), title: 'Sitios · Auditor Web' },
       { path: 'sitios/:id', loadComponent: () => import('./features/sites/site-detail.component').then((m) => m.SiteDetailComponent), title: 'Sitio · Auditor Web' },

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Agency, AuditSummary, Comparison, FindingStatus, FindingType, Paginated, Prospect, ReportData, ReportMeta, Screenshot, SiteDetail, SiteSummary, User } from './models';
+import { Agency, AuditSummary, Comparison, Dashboard, FindingStatus, FindingType, Paginated, Prospect, ReportData, ReportMeta, Screenshot, SiteDetail, SiteSummary, User } from './models';
 
 function params(obj: Record<string, string | number | null | undefined>): HttpParams {
   let p = new HttpParams();
@@ -186,5 +186,14 @@ export class FindingTypesService {
   }
   update(id: number, data: Partial<FindingType>): Observable<FindingType> {
     return this.http.put<FindingType>(`${this.base}/${id}`, data);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class DashboardService {
+  private http = inject(HttpClient);
+
+  get(): Observable<Dashboard> {
+    return this.http.get<Dashboard>('/api/v1/dashboard');
   }
 }

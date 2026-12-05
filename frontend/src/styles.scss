@@ -103,3 +103,20 @@ h2 .badge { font-size: 11px; vertical-align: middle; margin-left: 8px; }
 
 .section-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .section-head h2 { margin-right: auto; }
+
+/* Panel */
+.kpi { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.kpi-label { color: var(--muted); font-size: 13px; }
+.kpi-value { font-size: 28px; font-weight: 500; }
+.kpi-value small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.kpi .dist { display: flex; flex-wrap: wrap; gap: 6px; }
+.kpi .dist .score { font-size: 13px; font-weight: 600; }
+.small { font-size: 12px; }
+.dash-cols { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.dash-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+ol.dash-list { counter-reset: dash; }
+.dash-list li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.dash-list li:first-child { border-top: 0; }
+.dash-list li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+ol.dash-list li::before { counter-increment: dash; content: counter(dash) '.'; color: var(--muted); }
+.dash-list a { color: inherit; font-weight: 500; }
