@@ -55,21 +55,21 @@ class NodeBrowserWorker implements BrowserWorker
             '--out='.$absolutePdfPath,
             '--brand='.$brand,
             '--color='.$color,
-        ], (int) config('auditor.worker.pdf_timeout'), null);
+        ], (int) config('auditor.worker.pdf_timeout'), null, 'El PDF tardó demasiado en generarse.');
 
         if (! is_file($absolutePdfPath)) {
             throw new WorkerException('No se pudo generar el PDF.', 'pdf_missing');
         }
     }
 
-    private function run(array $args, int $timeout, ?string $outDir): void
+    private function run(array $args, int $timeout, ?string $outDir, ?string $timeoutMessage = null): void
     {
         $process = new Process($args, $this->workerPath(), null, null, $timeout);
         try {
             $process->run();
         } catch (ProcessTimedOutException) {
             $process->stop(0);
-            throw new WorkerException("El sitio no respondió en {$timeout} segundos.", 'timeout');
+            throw new WorkerException($timeoutMessage ?? "El sitio no respondió en {$timeout} segundos.", 'timeout');
         }
 
         if (! $process->isSuccessful()) {

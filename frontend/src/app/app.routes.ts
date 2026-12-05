@@ -4,6 +4,8 @@ import { authGuard, guestGuard, ownerGuard } from './core/guards';
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent), title: 'Ingresar · Auditor Web' },
   { path: 'registro', canActivate: [guestGuard], loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent), title: 'Crear cuenta · Auditor Web' },
+  // Informe compartido: público, sin sesión ni menú
+  { path: 'informe/:token', loadComponent: () => import('./features/reports/public-report.component').then((m) => m.PublicReportComponent), title: 'Informe de auditoría' },
   {
     path: '',
     canActivate: [authGuard],

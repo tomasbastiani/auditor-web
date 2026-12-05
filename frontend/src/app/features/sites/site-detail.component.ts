@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { SiteEvolutionChartComponent } from './site-evolution-chart.component';
+import { CompareDialogComponent } from '../reports/compare-dialog.component';
 import { SitesService } from '../../core/api.services';
 import { SiteDetail } from '../../core/models';
 import { NotifyService, errorMessage } from '../../core/notify.service';
@@ -15,7 +18,7 @@ import { SiteFormDialogComponent } from './site-form-dialog.component';
 @Component({
   selector: 'app-site-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe, MatButtonModule, MatIconModule, MatTableModule, MatProgressBarModule, ScoreComponent],
+  imports: [RouterLink, DatePipe, MatButtonModule, MatIconModule, MatTableModule, MatProgressBarModule, MatCheckboxModule, ScoreComponent, SiteEvolutionChartComponent],
   template: `
     @if (!site()) {
       @if (error()) { <p class="error-box">{{ error() }}</p> } @else { <mat-progress-bar mode="indeterminate" /> }
@@ -31,12 +34,37 @@ import { SiteFormDialogComponent } from './site-form-dialog.component';
       </div>
 
       <section class="section">
-        <h2>Auditorías</h2>
+        <h2>Evolución</h2>
+        <app-site-evolution-chart [history]="site()!.history" />
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Auditorías</h2>
+          <span class="spacer"></span>
+          @if (completedCount() >= 2) {
+            <span class="muted">{{ selected().length === 2 ? 'Listo para comparar' : 'Elegí dos auditorías completas' }}</span>
+            <button mat-stroked-button (click)="compare()" [disabled]="selected().length !== 2"><mat-icon>compare_arrows</mat-icon> Comparar</button>
+          }
+        </div>
         @if (site()!.history.length === 0) {
           <div class="empty"><mat-icon>history</mat-icon><p>Este sitio todavía no tiene auditorías.</p></div>
         } @else {
           <div class="table-wrap">
             <table mat-table [dataSource]="site()!.history">
+              <ng-container matColumnDef="select">
+                <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Comparar</span></th>
+                <td mat-cell *matCellDef="let a">
+                  @if (a.status === 'completed') {
+                    <mat-checkbox
+                      [checked]="isSelected(a.id)"
+                      [disabled]="!isSelected(a.id) && selected().length >= 2"
+                      (change)="toggle(a.id)"
+                      [aria-label]="'Comparar la auditoría del ' + (a.created_at | date: 'medium')"
+                    />
+                  }
+                </td>
+              </ng-container>
               <ng-container matColumnDef="date">
                 <th mat-header-cell *matHeaderCellDef>Fecha</th>
                 <td mat-cell *matCellDef="let a"><a [routerLink]="['/auditorias', a.id]">{{ a.created_at | date: 'medium' }}</a></td>
@@ -67,7 +95,25 @@ export class SiteDetailComponent implements OnInit {
   site = signal<SiteDetail | null>(null);
   error = signal<string | null>(null);
   busy = signal(false);
-  cols = ['date', 'status', 'score'];
+  cols = ['select', 'date', 'status', 'score'];
+  selected = signal<number[]>([]);
+  completedCount = computed(() => (this.site()?.history ?? []).filter((a) => a.status === 'completed').length);
+
+  isSelected(id: number): boolean {
+    return this.selected().includes(id);
+  }
+
+  toggle(id: number): void {
+    this.selected.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(-2)));
+  }
+
+  /** Compara la más nueva de las dos elegidas contra la más vieja. */
+  compare(): void {
+    const byId = new Map((this.site()?.history ?? []).map((a) => [a.id, a]));
+    const [a, b] = this.selected().map((id) => byId.get(id)!);
+    const [base, other] = (a.finished_at ?? a.created_at) >= (b.finished_at ?? b.created_at) ? [a, b] : [b, a];
+    this.dialog.open(CompareDialogComponent, { width: '860px', maxWidth: '95vw', data: { baseId: base.id, otherId: other.id } });
+  }
   statusLabels = STATUS_LABELS;
 
   ngOnInit(): void {

@@ -162,6 +162,12 @@ No se envían datos de la agencia, del prospecto, horas ni costos. El texto del 
 
 **Costo aproximado:** se registra por auditoría (`ai_tokens_in`, `ai_tokens_out`, `ai_cost` y el evento `AUDIT_COMPLETED`), contando también las llamadas fallidas. En las pruebas automáticas se usa un driver simulado, así que todavía no hay una medición con la API real. Estimación: unos 6.000 a 9.000 tokens de entrada y 5.000 a 10.000 de salida (incluye el razonamiento del modelo), es decir **entre US$ 0,15 y 0,25 por auditoría** con `claude-opus-5-5` a US$ 4 / 20 por millón de tokens. El valor real aparece al pie de cada informe.
 
+## PDF, link público e histórico
+
+- **PDF:** "Generar PDF" lo encola (`GenerateReportPdfJob`). `PdfRenderer` arma el HTML del informe con una plantilla Blade (`resources/views/reports/pdf.blade.php`), con las mismas secciones y el mismo orden que la vista web, las capturas y el logo embebidos, y `worker/pdf.js` lo convierte en A4 con la marca en el encabezado y el número de página al pie. El worker bloquea cualquier pedido que no sea `data:` o `file:`. La UI muestra "Generando PDF…" y habilita la descarga al terminar; si después se edita un hallazgo o la marca, avisa que conviene regenerarlo. Se registra `REPORT_PDF_GENERATED`.
+- **Link público:** "Compartir link" crea un token aleatorio de 32 caracteres, con vencimiento opcional y la opción de mostrar u ocultar costos. La vista `/informe/{token}` es de solo lectura, sin menú ni sesión, con la marca de la agencia y el botón "Contactar a {agencia}". No incluye hallazgos descartados, estado de edición, uso de IA ni mensajes internos, y las capturas se sirven por el token sin exponer rutas. Se puede desactivar o generar un link nuevo (el anterior deja de funcionar); un link desactivado, vencido o inexistente responde "Este informe no está disponible". Cada visita suma a `view_count` y registra `REPORT_VIEWED`.
+- **Histórico y comparación:** el detalle de cada sitio muestra el gráfico de evolución del puntaje general y por dimensión (Chart.js) y permite elegir dos auditorías completas para compararlas. El informe incluye la comparación con la auditoría anterior del mismo sitio: diferencia de puntajes y hallazgos resueltos, nuevos y persistentes (por `code`).
+
 ## Tests
 
 ```bash
@@ -170,7 +176,7 @@ cd backend && ./vendor/bin/pint --test
 cd frontend && npx ng lint
 ```
 
-Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del worker (`tests/Fixtures/`) y dobles de prueba para el worker, el DNS y TLS (`tests/Support/`). Cubren la autenticación, el aislamiento entre agencias, `UrlGuard`, el flujo de auditoría, cada analizador, los puntajes, la priorización y la IA (driver `fake`, un driver simulado con respuestas inválidas, reintento y respaldo, y el driver `anthropic` con `Http::fake()`).
+Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del worker (`tests/Fixtures/`) y dobles de prueba para el worker, el DNS y TLS (`tests/Support/`). Cubren la autenticación, el aislamiento entre agencias, `UrlGuard`, el flujo de auditoría, cada analizador, los puntajes, la priorización y la IA (driver `fake`, un driver simulado con respuestas inválidas, reintento y respaldo, y el driver `anthropic` con `Http::fake()`), el PDF (cola, descarga, escape del contenido y capturas embebidas), el link público (vencimiento, revocación, regeneración, visitas y datos ocultos) y la comparación entre auditorías.
 
 ## Arquitectura (resumen)
 
@@ -190,12 +196,12 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 | 4 | Analizadores, catálogo de hallazgos y puntajes | ✅ |
 | 5 | Priorización, costos, roadmap, informe web y configuración de la agencia | ✅ |
 | 6 | IA: drivers `fake` y `anthropic`, sugerencias marcadas como tales | ✅ |
-| 7 | PDF white-label, link público e histórico con gráfico de evolución | ⏳ |
+| 7 | PDF white-label, link público e histórico con gráfico de evolución | ✅ |
 | 8 | Dashboard, revisión final y cierre | ⏳ |
 
 ### Pendientes conocidos
 
-- Etapas 7 y 8. Hasta entonces el informe no tiene PDF, link público ni comparación con la auditoría anterior (etapa 7), y el menú "Panel" todavía no lleva a ninguna pantalla (etapa 8).
+- Etapa 8. Hasta entonces el menú "Panel" no lleva a ninguna pantalla.
 - Medir el costo real de la IA con una API key y ajustar la estimación de este README.
 - El seed todavía no carga auditorías de demo: hay que correr una real.
 - El frontend no tiene tests unitarios propios todavía; está cubierto por ESLint, el build y los tests de la API.
@@ -221,3 +227,8 @@ Los tests **no acceden a internet**: usan fixtures de HTML y de la salida del wo
 16. **Driver `fake` sin sugerencias de UX ni contenido:** inventarlas sin mirar el sitio sería engañoso, así que sin IA esas dimensiones quedan fuera del puntaje general.
 17. **Números en los textos de la IA:** se rechaza cualquier número del resumen que no esté en los datos enviados (y en las redacciones, en los datos de ese hallazgo).
 18. **Uso de IA en `usage_events`:** se guarda dentro del evento `AUDIT_COMPLETED` (driver, tokens y costo), sin un tipo de evento nuevo.
+19. **Márgenes del PDF:** 15 mm a los costados y un poco más arriba y abajo (20 y 18 mm) para que el encabezado con la marca y el número de página no se superpongan con el contenido.
+20. **Comparación sin sugerencias de IA:** las sugerencias de UX y contenido no entran en resueltos, nuevos y persistentes, porque su código es genérico y su texto cambia en cada análisis. Tampoco entran los hallazgos descartados.
+21. **"Mostrar costos" se guarda por informe** y se aplica tanto al link público como al PDF, para que lo que ve el prospecto sea siempre lo mismo.
+22. **Compartir y generar el PDF** lo pueden hacer el responsable y los miembros (es trabajo diario, como auditar).
+23. **El link se mantiene al reactivarlo:** desactivar y volver a activar conserva el mismo token; para invalidar un link ya enviado está "Generar link nuevo".

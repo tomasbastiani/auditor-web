@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Agency, AuditSummary, Comparison, FindingStatus, FindingType, Paginated, Prospect, ReportData, Screenshot, SiteDetail, SiteSummary, User } from './models';
+import { Agency, AuditSummary, Comparison, FindingStatus, FindingType, Paginated, Prospect, ReportData, ReportMeta, Screenshot, SiteDetail, SiteSummary, User } from './models';
 
 function params(obj: Record<string, string | number | null | undefined>): HttpParams {
   let p = new HttpParams();
@@ -82,6 +82,36 @@ export class AuditsService {
   }
   compare(id: number, otherId: number): Observable<Comparison> {
     return this.http.get<Comparison>(`${this.base}/${id}/compare/${otherId}`);
+  }
+}
+
+export interface ShareOptions {
+  expires_at?: string | null;
+  show_costs?: boolean;
+  regenerate?: boolean;
+}
+
+/** PDF y link público de un informe. */
+@Injectable({ providedIn: 'root' })
+export class ReportsService {
+  private http = inject(HttpClient);
+  private base = '/api/v1/audits';
+
+  generatePdf(auditId: number): Observable<ReportMeta> {
+    return this.http.post<ReportMeta>(`${this.base}/${auditId}/report/pdf`, {});
+  }
+  downloadPdf(auditId: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.base}/${auditId}/report/pdf`, { responseType: 'blob', observe: 'response' });
+  }
+  share(auditId: number, options: ShareOptions): Observable<ReportMeta> {
+    return this.http.post<ReportMeta>(`${this.base}/${auditId}/share`, options);
+  }
+  revoke(auditId: number): Observable<ReportMeta> {
+    return this.http.delete<ReportMeta>(`${this.base}/${auditId}/share`);
+  }
+  /** Informe compartido (sin sesión). */
+  publicReport(token: string): Observable<ReportData> {
+    return this.http.get<ReportData>(`/api/v1/public/reports/${encodeURIComponent(token)}`);
   }
 }
 

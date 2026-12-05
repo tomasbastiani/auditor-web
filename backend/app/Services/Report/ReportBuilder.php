@@ -9,6 +9,7 @@ use App\Models\Agency;
 use App\Models\Audit;
 use App\Models\Finding;
 use App\Models\RoadmapItem;
+use Closure;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,11 +21,19 @@ class ReportBuilder
     /** Orden de las dimensiones en el detalle del informe. */
     public const DIMENSIONS = ['performance', 'seo', 'accessibility', 'security', 'ux', 'content', 'marketing', 'tech'];
 
+    public function __construct(
+        private AuditComparator $comparator,
+        private ReportService $reports,
+    ) {
+    }
+
     /**
-     * @param  bool  $internal  la vista interna incluye los hallazgos descartados (para poder restaurarlos)
+     * @param  bool  $internal  la vista interna incluye los hallazgos descartados (para poder restaurarlos), el estado del PDF y del link
+     * @param  Closure|null  $screenshotUrl  fn (string $device): string; por defecto, URL firmada de la vista interna
      */
-    public function build(Audit $audit, bool $showCosts = true, bool $internal = true): array
+    public function build(Audit $audit, bool $showCosts = true, bool $internal = true, ?Closure $screenshotUrl = null): array
     {
+        $screenshotUrl ??= fn (string $device) => AuditResource::screenshotUrl($audit->id, $device);
         $audit->loadMissing('site', 'screenshots');
         $agency = Agency::findOrFail($audit->agency_id);
         $topFirst = (int) config('auditor.report.top_first', 5);
@@ -76,14 +85,14 @@ class ReportBuilder
             'site' => ['id' => $audit->site_id, 'domain' => $audit->site?->domain, 'label' => $audit->site?->label],
             'screenshots' => $audit->screenshots->map(fn ($s) => [
                 'device' => $s->device, 'width' => $s->width, 'height' => $s->height,
-                'url' => AuditResource::screenshotUrl($audit->id, $s->device),
+                'url' => $screenshotUrl($s->device),
             ])->values()->all(),
             'top_first' => $res($ranked->take($topFirst)),
             'top_table' => $res($ranked->take($topTable)),
             'findings_by_dimension' => $byDimension,
             'roadmap' => $this->roadmap($audit, $ranked),
             'roadmap_capacity' => (int) $agency->weekly_capacity_hours,
-            'comparison' => null,
+            'comparison' => ($prev = $this->comparator->previous($audit)) ? $this->comparator->compare($audit, $prev) : null,
             'show_costs' => $showCosts,
             'totals' => [
                 'count' => $ranked->count(),
@@ -94,7 +103,7 @@ class ReportBuilder
             ],
             'ai' => $this->ai($audit, $internal),
             'disclaimer' => $this->disclaimer($audit, $agency),
-            'report' => null,
+            'report' => $internal ? $this->reports->meta($audit) : null,
         ];
     }
 

@@ -12,12 +12,17 @@ import { NotifyService } from '../../core/notify.service';
 import { DIMENSION_LABELS, SEVERITY_LABELS, ScoreComponent, scoreClass } from '../../shared/score';
 import { EFFORT_LABELS, FINDING_STATUS_LABELS, HoursPipe, IMPACT_LABELS, MoneyRangePipe, formatMoneyRange } from '../../shared/format';
 import { FindingEditDialogComponent } from './finding-edit-dialog.component';
+import { ReportActionsComponent } from '../reports/report-actions.component';
+import { ComparisonViewComponent } from '../reports/comparison-view.component';
 
-/** Informe interno (sección 8.3 del SPEC): mismo orden que tendrán el PDF y el link público. */
+/**
+ * Informe (sección 8.3 del SPEC): mismo orden que el PDF y el link público.
+ * Vista interna con [audit]; vista pública de solo lectura con [data] y [publicView].
+ */
 @Component({
   selector: 'app-audit-result',
   standalone: true,
-  imports: [DatePipe, JsonPipe, KeyValuePipe, LowerCasePipe, MatButtonModule, MatIconModule, MatExpansionModule, MatTooltipModule, ScoreComponent, MoneyRangePipe, HoursPipe],
+  imports: [DatePipe, JsonPipe, KeyValuePipe, LowerCasePipe, MatButtonModule, MatIconModule, MatExpansionModule, MatTooltipModule, ScoreComponent, MoneyRangePipe, HoursPipe, ReportActionsComponent, ComparisonViewComponent],
   template: `
     @if (report(); as r) {
       <!-- 1. Encabezado con la marca de la agencia -->
@@ -30,7 +35,14 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
           </div>
         </div>
         <span class="spacer"></span>
-        <button mat-stroked-button (click)="reaudit()" [disabled]="busy()"><mat-icon>refresh</mat-icon> Volver a auditar</button>
+        @if (publicView()) {
+          @if (contactUrl(); as url) {
+            <a mat-flat-button color="primary" [href]="url" target="_blank" rel="noopener noreferrer"><mat-icon>mail</mat-icon> Contactar a {{ r.agency.name }}</a>
+          }
+        } @else if (audit()) {
+          <app-report-actions [auditId]="audit()!.id" [meta]="r.report" (updated)="updated.emit($event)" />
+          <button mat-stroked-button (click)="reaudit()" [disabled]="busy()"><mat-icon>refresh</mat-icon> Volver a auditar</button>
+        }
       </header>
 
       <div class="page-title">
@@ -215,6 +227,7 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
                     @if (hasEvidence(f)) { <pre class="evidence">{{ f.evidence | json }}</pre> }
                   </details>
                 }
+                @if (!publicView()) {
                 <mat-action-row>
                   @if (f.status === 'dismissed') {
                     <button mat-button (click)="setStatus(f, 'open')" [disabled]="busy()"><mat-icon>undo</mat-icon> Restaurar</button>
@@ -223,6 +236,7 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
                   }
                   <button mat-button color="primary" (click)="edit(f)" [disabled]="busy()"><mat-icon>edit</mat-icon> Editar</button>
                 </mat-action-row>
+                }
               </mat-expansion-panel>
             }
           </mat-accordion>
@@ -249,6 +263,14 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
           </div>
         }
       </section>
+
+      <!-- 9. Comparación con la auditoría anterior -->
+      @if (r.comparison) {
+        <section class="section">
+          <h2>Comparación con la auditoría anterior</h2>
+          <app-comparison-view [comparison]="r.comparison" />
+        </section>
+      }
 
       @if (r.ai.used && r.ai.tokens_in !== undefined) {
         <p class="muted text-small ai-usage">
@@ -289,10 +311,6 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
       dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0; }
       dt { font-size: 11px; text-transform: uppercase; color: var(--muted); }
       dd { margin: 0; font-weight: 500; }
-      table.simple { width: 100%; border-collapse: collapse; font-size: 14px; }
-      table.simple th, table.simple td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-      table.simple th { font-size: 12px; color: var(--muted); font-weight: 500; }
-      table.simple tfoot td { font-weight: 600; border-bottom: 0; }
       .nowrap { white-space: nowrap; }
       .roadmap { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
       .week { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
@@ -318,7 +336,10 @@ import { FindingEditDialogComponent } from './finding-edit-dialog.component';
   ],
 })
 export class AuditResultComponent {
-  audit = input.required<AuditDetail>();
+  audit = input<AuditDetail | null>(null);
+  /** Datos del informe sin auditoría (link público). */
+  data = input<ReportData | null>(null);
+  publicView = input(false);
   updated = output<AuditDetail>();
 
   private dialog = inject(MatDialog);
@@ -333,7 +354,13 @@ export class AuditResultComponent {
   severityLabels = SEVERITY_LABELS;
   statusLabels = FINDING_STATUS_LABELS;
 
-  report = computed<ReportData | null>(() => this.audit().report ?? null);
+  report = computed<ReportData | null>(() => this.data() ?? this.audit()?.report ?? null);
+  contactUrl = computed(() => {
+    const ag = this.report()?.agency;
+    if (ag?.contact_email) return 'mailto:' + ag.contact_email;
+    if (ag?.website && /^https?:\/\//i.test(ag.website)) return ag.website;
+    return null;
+  });
   overallClass = computed(() => scoreClass(this.report()?.audit.scores?.overall));
   dimensions = computed(() => {
     const scores: Scores = this.report()?.audit.scores ?? {};
@@ -404,7 +431,9 @@ export class AuditResultComponent {
 
   reaudit(): void {
     this.busy.set(true);
-    this.sites.audit(this.audit().site_id).subscribe({
+    const a = this.audit();
+    if (!a) return;
+    this.sites.audit(a.site_id).subscribe({
       next: (a) => this.router.navigate(['/auditorias', a.id]),
       error: (e) => {
         this.busy.set(false);

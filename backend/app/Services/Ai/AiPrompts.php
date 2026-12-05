@@ -3,6 +3,7 @@
 namespace App\Services\Ai;
 
 use App\Services\Audit\AuditContext;
+use App\Support\ImageEncoder;
 
 /**
  * Instrucciones, contenido y esquemas de respuesta de las tareas de IA.
@@ -53,31 +54,9 @@ TXT;
     /** Captura redimensionada a un máximo de ancho (y recortada en alto) y convertida a JPEG. */
     public function screenshotJpeg(string $path): ?string
     {
-        if (! is_file($path) || ! function_exists('imagecreatefrompng')) {
-            return null;
-        }
-        $src = @imagecreatefrompng($path);
-        if (! $src) {
-            return null;
-        }
         $c = config('auditor.ai');
-        $w = imagesx($src);
-        $h = imagesy($src);
-        $scale = min(1, $c['screenshot_max_width'] / max(1, $w));
-        $newW = max(1, (int) round($w * $scale));
-        $newH = max(1, min((int) round($h * $scale), (int) $c['screenshot_max_height']));
-        $srcH = (int) round($newH / $scale);
 
-        $dst = imagecreatetruecolor($newW, $newH);
-        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $srcH);
-        ob_start();
-        imagejpeg($dst, null, (int) $c['screenshot_jpeg_quality']);
-        $jpeg = (string) ob_get_clean();
-        imagedestroy($src);
-        imagedestroy($dst);
-
-        return $jpeg !== '' ? $jpeg : null;
+        return ImageEncoder::jpeg($path, (int) $c['screenshot_max_width'], (int) $c['screenshot_max_height'], (int) $c['screenshot_jpeg_quality']);
     }
 
     public function visualSchema(): array

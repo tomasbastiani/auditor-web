@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FindingController;
 use App\Http\Controllers\Api\FindingTypeController;
 use App\Http\Controllers\Api\ProspectController;
+use App\Http\Controllers\Api\PublicReportController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,12 @@ Route::prefix('v1')->group(function () {
     // Logo de la agencia (público: va en el informe compartido)
     Route::get('/public/agencies/{slug}/logo', [AgencyController::class, 'logo']);
 
+    // Informe compartido por link (solo lectura)
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('/public/reports/{token}', [PublicReportController::class, 'show']);
+        Route::get('/public/reports/{token}/screenshots/{device}', [PublicReportController::class, 'screenshot']);
+    });
+
     // Capturas por URL firmada y temporal (las <img> no pueden mandar el token)
     Route::get('/audits/{audit}/screenshots/{device}', [AuditController::class, 'screenshot'])
         ->whereIn('device', ['desktop', 'mobile'])
@@ -44,6 +52,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/audits', [AuditController::class, 'store'])->middleware('throttle:30,1');
         Route::get('/audits/{audit}', [AuditController::class, 'show']);
         Route::post('/audits/{audit}/retry', [AuditController::class, 'retry']);
+        Route::get('/audits/{audit}/compare/{other}', [ReportController::class, 'compare']);
+        Route::post('/audits/{audit}/report/pdf', [ReportController::class, 'generatePdf'])->middleware('throttle:10,1');
+        Route::get('/audits/{audit}/report/pdf', [ReportController::class, 'downloadPdf']);
+        Route::post('/audits/{audit}/share', [ReportController::class, 'share']);
+        Route::delete('/audits/{audit}/share', [ReportController::class, 'revoke']);
         Route::patch('/findings/{finding}', [FindingController::class, 'update']);
 
         // Agencia (solo owner)

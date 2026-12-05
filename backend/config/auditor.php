@@ -156,6 +156,14 @@ return [
         'disclaimer' => 'Auditoría automatizada y pasiva de la página indicada, realizada el {fecha}. Los puntajes y estimaciones son orientativos y no reemplazan una revisión profesional completa.',
     ],
 
+    // PDF del informe: capturas embebidas (px de ancho máximo y alto máximo) y calidad JPEG
+    'pdf' => [
+        'desktop_width' => 1000,
+        'mobile_width' => 360,
+        'screenshot_max_height' => 1400,
+        'jpeg_quality' => 72,
+    ],
+
     // Configuración de la agencia (pantalla del owner)
     'agency_limits' => [
         'currencies' => ['USD', 'ARS', 'EUR', 'BRL', 'CLP', 'MXN', 'UYU', 'COP', 'PEN'],

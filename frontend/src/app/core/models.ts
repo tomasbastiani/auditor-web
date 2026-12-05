@@ -140,13 +140,20 @@ export interface Tech {
   version?: string | null;
 }
 
+export interface ComparisonItem {
+  code: string;
+  title: string;
+  dimension: string;
+  severity: Severity;
+}
+
 export interface Comparison {
   base: AuditSummary;
   other: AuditSummary;
   score_diff: Record<string, number | null>;
-  resolved: { code: string; title: string }[];
-  new: { code: string; title: string }[];
-  persistent: { code: string; title: string }[];
+  resolved: ComparisonItem[];
+  new: ComparisonItem[];
+  persistent: ComparisonItem[];
 }
 
 export interface AiInfo {
@@ -161,6 +168,19 @@ export interface AiInfo {
   tokens_out?: number;
   cost_usd?: number;
   fallbacks?: number;
+}
+
+/** Estado del PDF y del link público (solo en la vista interna). */
+export interface ReportMeta {
+  pdf_status: 'pending' | 'ready' | 'failed' | null;
+  pdf_generated_at: string | null;
+  pdf_stale: boolean;
+  share_enabled: boolean;
+  share_active: boolean;
+  share_url: string | null;
+  share_expires_at: string | null;
+  show_costs: boolean;
+  view_count: number;
 }
 
 export interface ReportData {
@@ -185,15 +205,7 @@ export interface ReportData {
   totals: { count: number; hours_min: number; hours_max: number; cost_min: number | null; cost_max: number | null };
   ai: AiInfo;
   disclaimer: string;
-  report?: {
-    pdf_status: string | null;
-    pdf_generated_at: string | null;
-    share_enabled: boolean;
-    share_url: string | null;
-    share_expires_at: string | null;
-    show_costs: boolean;
-    view_count: number;
-  } | null;
+  report?: ReportMeta | null;
 }
 
 export interface FindingType {
