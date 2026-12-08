@@ -1,0 +1,77 @@
+{
+  "_nota": "Textos y ajustes del video demo. Los recorridos de cada escena están en record.mjs; el armado en build.mjs.",
+  "appUrl": "http://localhost:4300",
+  "apiUrl": "http://127.0.0.1:8011",
+  "cuenta": { "email": "owner@demo.test", "password": "password" },
+  "ffmpeg": "../../haras-2025/demo-video/tools/ffmpeg/ffmpeg.exe",
+  "formato": { "ancho": 1920, "alto": 1080, "fps": 30 },
+  "grabacion": { "ancho": 1280, "alto": 720, "escala": 1.2 },
+  "velocidad": 1.25,
+  "marca": {
+    "nombre": "Auditor Web",
+    "frase": "Auditá el sitio de un cliente y llevale un informe con prioridades y presupuesto, en minutos",
+    "subtitulo": "Para agencias y freelancers que venden mejoras web",
+    "colorFondo": "#1a237e",
+    "colorAcento": "#b388ff"
+  },
+  "problemas": {
+    "kicker": "¿Te pasa?",
+    "titulo": "Vender mejoras web lleva demasiado trabajo",
+    "items": [
+      "Revisar un sitio a mano, herramienta por herramienta, lleva horas",
+      "El cliente no entiende un informe lleno de términos técnicos",
+      "Cuesta decir qué arreglar primero y cuánto va a costar"
+    ]
+  },
+  "escenas": [
+    {
+      "id": "01-auditar",
+      "kicker": "1 · Auditar",
+      "titulo": "Pegás la URL y listo",
+      "puntos": ["Velocidad, SEO, accesibilidad y seguridad", "Auditoría pasiva: carga el sitio como un navegador", "Con capturas de escritorio y celular"]
+    },
+    {
+      "id": "02-informe",
+      "kicker": "2 · Informe",
+      "titulo": "Un informe que el cliente entiende",
+      "puntos": ["Puntaje general y por área", "Resumen en lenguaje de negocio", "Qué resolver primero, con horas y costo"]
+    },
+    {
+      "id": "03-roadmap",
+      "kicker": "3 · Plan de trabajo",
+      "titulo": "Presupuesto y roadmap listos para presentar",
+      "puntos": ["Costos con la tarifa de tu agencia", "Semanas según tu capacidad", "Cada problema explicado y con cómo resolverlo"]
+    },
+    {
+      "id": "04-compartir",
+      "kicker": "4 · Compartir",
+      "titulo": "Con tu marca, por link o en PDF",
+      "puntos": ["Link público con vencimiento", "Logo y colores de la agencia", "Botón para que el cliente te contacte"]
+    },
+    {
+      "id": "05-historial",
+      "kicker": "5 · Seguimiento",
+      "titulo": "Mostrá cuánto mejoró el sitio",
+      "puntos": ["Evolución del puntaje", "Comparación entre dos auditorías", "Problemas resueltos, nuevos y pendientes"]
+    },
+    {
+      "id": "06-panel",
+      "kicker": "6 · Panel",
+      "titulo": "Toda tu cartera de un vistazo",
+      "puntos": ["Uso del mes y estado de cada sitio", "Problemas más frecuentes", "Quién vio los informes compartidos"]
+    }
+  ],
+  "cierre": {
+    "titulo": "Auditor Web",
+    "subtitulo": "Auditoría · Prioridades · Presupuesto · Informe con tu marca",
+    "chips": ["Laravel", "Angular", "Playwright", "Lighthouse", "Claude"],
+    "enlace": "github.com/tomasbastiani/auditor-web"
+  },
+  "avisoDatos": "Datos de ejemplo",
+  "musica": {
+    "archivo": "assets/musica/inspired-kevin-macleod.mp3",
+    "volumen": 0.55,
+    "desde": 0,
+    "credito": "Música: “Inspired” – Kevin MacLeod (incompetech.com) · Licencia CC BY 3.0"
+  }
+}

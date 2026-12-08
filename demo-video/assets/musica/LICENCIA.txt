@@ -1,0 +1,7 @@
+"Inspired" – Kevin MacLeod (incompetech.com)
+Licencia: Creative Commons Attribution 3.0 (CC BY 3.0) — https://creativecommons.org/licenses/by/3.0/
+Fuente: https://commons.wikimedia.org/wiki/File:Inspired_(ISRC_USUAN1600022).mp3
+
+Uso comercial permitido con crédito. El crédito va en la placa de cierre del
+video (config.json → musica.credito). Si publicás el video, conviene repetirlo
+en el texto de la publicación.

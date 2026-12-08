@@ -1,0 +1,5 @@
+node_modules/
+clips/
+out/
+# Se generan al grabar (lib/sitios.mjs)
+assets/sitios/

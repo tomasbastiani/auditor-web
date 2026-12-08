@@ -1,0 +1,13 @@
+{
+  "name": "auditor-web-demo-video",
+  "private": true,
+  "type": "module",
+  "description": "Video demo de Auditor Web: graba la app con Playwright y arma el MP4 con ffmpeg",
+  "scripts": {
+    "grabar": "node record.mjs",
+    "armar": "node build.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
