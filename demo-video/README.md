@@ -6,6 +6,7 @@ Graba la app con Playwright sobre los **datos de demo** y arma un MP4 de
 | Archivo | Qué es |
 |---|---|
 | `out/auditor-web-demo.mp4` | El video final (con `--sin-musica`: `out/auditor-web-demo-sin-musica.mp4`) |
+| `out/portafolio/` | Versión corta para el portafolio: `auditor-web.mp4`, `.webm` y `auditor-web-poster.jpg` (~46 s, 1280x720, sin audio) |
 | `clips/` | La grabación cruda de cada escena |
 | `out/build/` | Placas y partes ya armadas |
 
@@ -41,10 +42,15 @@ cd demo-video
 node record.mjs                 # recarga la base y graba las 6 escenas
 node record.mjs informe panel   # regraba solo esas (con --sin-seed no recarga la base)
 node build.mjs                  # arma out/auditor-web-demo.mp4 (--sin-musica para sacarla)
+node portafolio.mjs             # versión corta para el portafolio, a partir del video completo
 ```
 
 Si regrabás una escena suelta sin recargar la base, ojo con "Compartir": la
 primera vez crea el link y la segunda el botón ya dice "Link activo".
+
+La versión corta toma tramos del video completo (los segundos están en `portafolio.mjs`),
+los acelera 1,5x y los exporta en MP4 y WebM, con el póster en el segundo 1,5: el mismo
+formato que los clips de los otros proyectos del portafolio.
 
 ## Qué se simula para el video
 
